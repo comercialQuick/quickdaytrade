@@ -877,7 +877,7 @@
         <p>Macro Brasil × EUA: snapshot montado em 16/12/2026 com Banco Central, IBGE, Federal Reserve, BLS, S&amp;P Global, ISM, B3 e Tesouro dos EUA, com os valores e as datas citados em cada card da seção.</p>
         <p>Brasil desde 1994: série anual montada com Banco Central (Selic e dólar PTAX de fim de ano), IBGE (IPCA anual) e B3 (Ibovespa de fim de ano e curvas do DI futuro de fim de 2016, fim de 2021 e 16/12/2026). A taxa de juros de 1994 a 1998 é a taxa efetiva de fim de ano, aproximada, porque a meta formal da Selic só existe desde 1999; a curva do DI prazo a prazo só é comparável nos anos recentes, como a própria seção explica.</p>
         <p>Bolsas dos EUA: fechamentos de 16/12/2026 (Nasdaq Composite, S&amp;P 500 e Dow Jones) e estrutura oficial de Nasdaq, NYSE, Cboe, S&amp;P Dow Jones Indices e FTSE Russell, com os horários de pregão convertidos de Nova York para Brasília.</p>
-        <p>Trades em papel: resultados dos relatórios diários da simulação, de 08/12/2026 a 18/12/2026, com os dias 08 a 11/12 somados como semana (os relatórios guardaram só o total). Pullback −US$ 198,56 e tendência +US$ 1.500,00; saldo geral +US$ 1.301,44. Os dias seguintes entram a cada relatório diário das 16:30 (Flórida) até 13/01/2027. Nenhum dinheiro real envolvido.</p>
+        <p>Trades em papel: resultados dos relatórios diários da simulação, de 08/12/2026 a 31/12/2026, com os dias 08 a 11/12 somados como semana (os relatórios guardaram só o total). Pullback −US$ 367,23 e tendência +US$ 2.027,94; saldo geral +US$ 1.660,71. Os dias seguintes entram a cada relatório diário das 16:30 (Flórida) até 13/01/2027. Nenhum dinheiro real envolvido.</p>
         <p class="faith">DEUS é tudo. Sem DEUS não somos nada — e DEUS continua sendo DEUS.</p>
       </footer>
     </div>
@@ -1703,7 +1703,7 @@
       function drawBR94(){ drawSelic94(); drawCurve("curveBRHist", CURVE_BRHIST_LABELS, CURVE_BRHIST); }
 
       /* ================= AO VIVO · live.json + recarga diária ================= */
-      var LIVE_BASE = "https://vmi3826905.tail71e39e.ts.net:8445/";
+      var LIVE_BASE = ""; /* copia publica sem o endereco interno da rede privada (auditoria 31/12/2026, item 23): o ao vivo fica so no painel interno */
       var liveQuotes = {};
       var dailyHist = {};
       function extractTimeStr(s){
@@ -1896,7 +1896,7 @@
         (function(){ function walk(o){ if (!o || typeof o !== "object" || fedNode !== null) return; for (var k in o){ if (String(k).toLowerCase().indexOf("fed") >= 0){ fedNode = o[k]; return; } if (o[k] && typeof o[k] === "object") walk(o[k]); } } walk(data); })();
         el = document.getElementById("macro-fed-val");
         if (el && fedNode !== null){
-          if (typeof fedNode === "string" && fedNode.trim()) el.innerHTML = fedNode + " <span style='font-size:13px'>ao ano</span>";
+          if (typeof fedNode === "string" && fedNode.trim()){ /* correcao auditoria 31/12/2026 (item 7, XSS): texto do JSON entra como texto, nunca como HTML */ el.textContent = ""; el.appendChild(document.createTextNode(fedNode + " ")); var fedSpan = document.createElement("span"); fedSpan.style.fontSize = "13px"; fedSpan.textContent = "ao ano"; el.appendChild(fedSpan); }
           else if (typeof fedNode === "number") el.innerHTML = fmt(fedNode, 2) + "% <span style='font-size:13px'>ao ano</span>";
           else if (typeof fedNode === "object"){
             var lo = findNumField(fedNode, ["min","inferior","low","de","from"]);
