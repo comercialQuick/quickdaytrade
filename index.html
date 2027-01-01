@@ -1,0 +1,2480 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Quick Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#060a13; --bg2:#080d1a;
+        --panel:#0c1322; --panel2:#0a101e; --panel3:#101a2e;
+        --line:rgba(148,163,184,.13); --line2:rgba(148,163,184,.22);
+        --txt:#e8eef7; --mut:#8b98ad; --mut2:#5d6b82;
+        --grn:#1ee58f; --grn-dim:rgba(30,229,143,.13);
+        --red:#ff4d6d; --red-dim:rgba(255,77,109,.12);
+        --amb:#ffb02e; --amb-dim:rgba(255,176,46,.12);
+        --blu:#3ec6ff; --blu-dim:rgba(62,198,255,.12);
+        --vio:#b18cff; --vio-dim:rgba(177,140,255,.13);
+        --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+        --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+        --rad:14px;
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;background:
+        radial-gradient(1100px 500px at 85% -10%,rgba(62,198,255,.06),transparent 60%),
+        radial-gradient(900px 480px at -10% 0%,rgba(30,229,143,.045),transparent 55%),
+        linear-gradient(180deg,var(--bg2),var(--bg));
+        color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.45;min-height:100vh}
+      .wrap{max-width:1460px;margin:0 auto;padding:14px 14px 30px}
+      .mono{font-family:var(--mono)}
+      /* ---------- topo ---------- */
+      .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:6px 2px 14px}
+      .brand{display:flex;align-items:center;gap:12px;min-width:0}
+      .brand-mark{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
+        background:linear-gradient(145deg,#0e2a1e,#0a1a2e);border:1px solid rgba(30,229,143,.4);
+        font-family:var(--mono);font-weight:800;font-size:19px;color:var(--grn)}
+      .brand h1{margin:0;font-family:var(--mono);font-size:clamp(19px,3.4vw,25px);font-weight:800;letter-spacing:.14em}
+      .brand h1 span{color:var(--grn)}
+      .brand p{margin:1px 0 0;font-size:11.5px;color:var(--mut);letter-spacing:.04em}
+      .seal{font-size:11px;color:var(--amb);background:var(--amb-dim);border:1px solid rgba(255,176,46,.35);
+        padding:5px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+      .top-right{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+      .clockbox{text-align:right}
+      .clockbox .t{font-family:var(--mono);font-size:20px;font-weight:700;line-height:1.1}
+      .clockbox .d{font-size:11px;color:var(--mut)}
+      .mkt{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+      .dot{width:9px;height:9px;border-radius:50%;background:var(--mut2);flex:none}
+      .dot.open{background:var(--grn);box-shadow:0 0 0 4px var(--grn-dim);animation:pulse 2s infinite}
+      .dot.pre{background:var(--amb);box-shadow:0 0 0 4px var(--amb-dim)}
+      @keyframes pulse{0%,100%{box-shadow:0 0 0 3px var(--grn-dim)}50%{box-shadow:0 0 0 6px rgba(30,229,143,.05)}}
+      @media (prefers-reduced-motion:reduce){.dot.open{animation:none}}
+      /* ---------- barra do ativo ---------- */
+      .assetbar{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px}
+      .seg{display:flex;background:var(--panel2);border:1px solid var(--line2);border-radius:11px;padding:4px;gap:4px;align-self:center}
+      .seg button{appearance:none;border:0;background:transparent;color:var(--mut);font-family:var(--mono);font-weight:700;font-size:16px;
+        padding:8px 22px;border-radius:8px;cursor:pointer;letter-spacing:.06em;min-width:96px}
+      .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#14342a,#0f2a20);color:var(--grn);box-shadow:inset 0 0 0 1px rgba(30,229,143,.45)}
+      .seg button:focus-visible,.lvl:focus-visible,.setup-head:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      .spotbox{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+      .spot{font-family:var(--mono);font-size:clamp(30px,5vw,42px);font-weight:800;line-height:1}
+      .var{font-family:var(--mono);font-weight:700;font-size:15px;padding:4px 9px;border-radius:7px}
+      .var.up{color:var(--grn);background:var(--grn-dim)}
+      .var.dn{color:var(--red);background:var(--red-dim)}
+      .spotlbl{font-size:11px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+      .asset-meta{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+      .meta-item .k{font-size:10.5px;color:var(--mut2);letter-spacing:.09em;text-transform:uppercase}
+      .meta-item .v{font-family:var(--mono);font-weight:700;font-size:15px;margin-top:1px}
+      /* ---------- grade ---------- */
+      .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+      @media(min-width:1020px){
+        .grid{grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr)}
+        .span2{grid-column:span 2}
+        .grid-b{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+      }
+      .panel{background:linear-gradient(180deg,var(--panel3),var(--panel));border:1px solid var(--line);border-radius:var(--rad);padding:16px;min-width:0}
+      .panel-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+      .panel-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+      .panel-h .sub{font-size:11.5px;color:var(--mut)}
+      .panel-h .right{margin-left:auto}
+      .tag{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+      .tag.live-next{color:var(--amb);border-color:rgba(255,176,46,.4);background:var(--amb-dim)}
+      .tag.real{color:var(--grn);border-color:rgba(30,229,143,.4);background:var(--grn-dim)}
+      /* ---------- gráfico ---------- */
+      .chart-wrap{position:relative}
+      canvas#chart{width:100%;height:430px;display:block;border-radius:10px;background:#081020}
+      @media(max-width:640px){canvas#chart{height:340px}}
+      .tooltip{position:absolute;pointer-events:none;background:#0a1526;border:1px solid var(--line2);border-radius:9px;
+        padding:8px 11px;font-size:12.5px;max-width:250px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .12s;z-index:5}
+      .tooltip.show{opacity:1}
+      .tooltip b{display:block;font-family:var(--mono);font-size:12px;margin-bottom:2px}
+      .tooltip p{margin:0;color:var(--mut)}
+      .levels{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .lvl{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;font-weight:600;
+        border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:2.25rem}
+      .lvl i{width:16px;height:0;border-top:3px solid;border-radius:2px;flex:none}
+      .lvl small{color:var(--mut);font-weight:500}
+      .lvl:hover{border-color:var(--line2);background:#0d1830}
+      /* ---------- viés ---------- */
+      .stamp{display:inline-block;font-family:var(--mono);font-weight:800;font-size:21px;letter-spacing:.14em;
+        padding:8px 18px;border-radius:9px;transform:rotate(-2deg)}
+      .stamp.bull{color:var(--grn);border:2px solid var(--grn);background:var(--grn-dim)}
+      .stamp.bear{color:var(--red);border:2px solid var(--red);background:var(--red-dim)}
+      .stamp.neut{color:var(--amb);border:2px solid var(--amb);background:var(--amb-dim)}
+      .gauge{margin:15px 0}
+      .gauge .g-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:6px}
+      .gauge .g-top .gv{font-family:var(--mono);font-weight:700}
+      .gauge .g-sub{font-size:11px;color:var(--mut2)}
+      .bar{height:9px;border-radius:99px;background:#131e33;overflow:hidden;display:flex}
+      .bar .fill{height:100%;border-radius:99px;transition:width .5s ease}
+      .bar .fill.g{background:linear-gradient(90deg,#0d9d63,var(--grn))}
+      .bar .fill.r{background:linear-gradient(90deg,#c22a47,var(--red))}
+      .bar .fill.a{background:linear-gradient(90deg,#c47d12,var(--amb))}
+      .bar .fill.b{background:linear-gradient(90deg,#1d7fb8,var(--blu))}
+      .versus{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-top:5px}
+      .versus b{color:var(--txt)}
+      .bias-note{font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:11px;margin-top:4px}
+      /* ---------- mapa de paredes ---------- */
+      .wall-legend{display:flex;gap:16px;font-size:11.5px;color:var(--mut);flex-wrap:wrap}
+      .wall-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+      .wrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:3.5px 6px;border-radius:7px}
+      .wrow:hover{background:rgba(148,163,184,.05)}
+      .wrow .wb{height:15px;display:flex;align-items:center}
+      .wrow .wb.put{justify-content:flex-end}
+      .wrow .wb .f{height:100%;border-radius:4px;min-width:2px}
+      .wrow .wb.put .f{background:linear-gradient(90deg,#8e1f38,var(--red))}
+      .wrow .wb.call .f{background:linear-gradient(90deg,var(--grn),#0d9d63)}
+      .wrow .strike{font-family:var(--mono);font-weight:700;font-size:13px;text-align:center;padding:2px 0;border-radius:5px}
+      .wrow.is-callwall{background:var(--grn-dim);box-shadow:inset 0 0 0 1px rgba(30,229,143,.35)}
+      .wrow.is-putwall{background:var(--red-dim);box-shadow:inset 0 0 0 1px rgba(255,77,109,.35)}
+      .wrow.is-spot .strike{background:#1b2a44;color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+      .wtag{font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:1px 5px;border-radius:4px;margin-left:5px;vertical-align:1px;white-space:nowrap;display:inline-block}
+      .wtag.cw{color:#06130c;background:var(--grn)}
+      .wtag.pw{color:#fff;background:var(--red)}
+      .wtag.sp{color:#06121f;background:var(--blu)}
+      .gexrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+      .gex{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+      .gex .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .gex .v{font-family:var(--mono);font-weight:800;font-size:18px;margin-top:2px}
+      .gex .d{font-size:11.5px;color:var(--mut);margin-top:2px}
+      /* ---------- histórico 10 anos ---------- */
+      .hist-seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+      .hist-seg button{appearance:none;border:1px solid var(--line2);background:var(--panel2);color:var(--mut);font-family:var(--mono);font-weight:700;font-size:12.5px;padding:8px 13px;border-radius:999px;cursor:pointer;letter-spacing:.04em}
+      .hist-seg button[aria-pressed="true"]{background:#132a22;color:var(--grn);border-color:rgba(30,229,143,.5)}
+      .hist-seg button:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      canvas#histChart{width:100%;height:340px;display:block;border-radius:10px;background:#081020}
+      @media(max-width:640px){canvas#histChart{height:280px}}
+      .hist-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+      @media(min-width:900px){.hist-stats{grid-template-columns:repeat(4,1fr)}}
+      .hstat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+      .hstat .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .hstat .v{font-family:var(--mono);font-weight:800;font-size:19px;margin-top:3px}
+      .hstat .d{font-size:11.5px;color:var(--mut);margin-top:2px}
+      .hist-table{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+      .hist-row{display:grid;grid-template-columns:64px 1fr 1fr 1.4fr;gap:8px;padding:9px 13px;font-size:13px;align-items:center;border-top:1px solid var(--line)}
+      .hist-row:first-child{border-top:0;background:var(--panel2);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+      .hist-row .mono{font-weight:700}
+      .hist-row .pos{color:var(--grn);font-weight:700}
+      .hist-row .neg{color:var(--red);font-weight:700}
+      .hist-bar{height:7px;background:#131e33;border-radius:99px;overflow:hidden}
+      .hist-bar i{display:block;height:100%;border-radius:99px;background:var(--blu)}
+      .hist-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+      @media(min-width:900px){.hist-cards{grid-template-columns:repeat(3,1fr)}}
+      @media(min-width:1180px){.hist-cards{grid-template-columns:repeat(6,1fr)}}
+      .hcard{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:left;cursor:pointer;color:var(--txt);font-family:var(--sans)}
+      .hcard:hover{border-color:var(--line2)}
+      .hcard:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      .hcard .sym{font-family:var(--mono);font-weight:800;font-size:14px}
+      .hcard .nm{font-size:11px;color:var(--mut);margin-top:1px;min-height:28px}
+      .hcard .now{font-family:var(--mono);font-weight:800;font-size:16px;margin-top:6px}
+      .hcard .ret{font-family:var(--mono);font-size:12px;font-weight:700;margin-top:2px}
+      .hcard .ret.pos{color:var(--grn)} .hcard .ret.neg{color:var(--red)}
+      /* ---------- macro BR x EUA ---------- */
+      .macro-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      @media(min-width:900px){.macro-grid{grid-template-columns:repeat(4,1fr)}}
+      .mcard{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+      .mcard .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .mcard .v{font-family:var(--mono);font-weight:800;font-size:23px;margin:3px 0 1px;line-height:1.15}
+      .mcard .d{font-size:12px;color:var(--mut)}
+      .mcard .d b{color:var(--txt)}
+      .pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:7px}
+      .pill.bad{color:var(--red);background:var(--red-dim);border:1px solid rgba(255,77,109,.35)}
+      .pill.good{color:var(--grn);background:var(--grn-dim);border:1px solid rgba(30,229,143,.35)}
+      .pill.warn{color:var(--amb);background:var(--amb-dim);border:1px solid rgba(255,176,46,.35)}
+      .curve-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+      @media(min-width:1020px){.curve-grid{grid-template-columns:1fr 1fr}}
+      .curve-box{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px;min-width:0}
+      .curve-box h3{margin:0 0 2px;font-size:13.5px}
+      .curve-box .sub2{font-size:11.5px;color:var(--mut);margin:0 0 8px}
+      canvas.curve{width:100%;height:260px;display:block;border-radius:8px;background:#081020}
+      .curve-table{margin-top:10px;font-size:12px}
+      .curve-table .crow{display:grid;grid-template-columns:52px repeat(4,1fr);gap:6px;padding:5px 2px;border-top:1px solid var(--line);font-family:var(--mono)}
+      .curve-table .crow:first-child{border-top:0;color:var(--mut2);font-family:var(--sans);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+      .pmi-track{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,rgba(255,77,109,.45),rgba(255,176,46,.35) 42%,rgba(30,229,143,.4));margin:10px 0 4px}
+      .pmi-mark{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #0c1322}
+      .macro-table{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow-x:auto}
+      .mt-row{display:grid;grid-template-columns:56px repeat(6,minmax(86px,1fr));gap:8px;padding:8px 13px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);min-width:680px}
+      .mt-row:first-child{border-top:0;background:var(--panel2);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+      .mt-row .mono{font-weight:600}
+      /* ---------- bolsas dos EUA ---------- */
+      .us-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      @media(min-width:900px){.us-cards{grid-template-columns:repeat(4,1fr)}}
+      .ucard{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+      .ucard .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .ucard .v{font-family:var(--mono);font-weight:800;font-size:21px;margin:3px 0 1px;line-height:1.15}
+      .ucard .chg{font-family:var(--mono);font-weight:700;font-size:12.5px}
+      .ucard .chg.up{color:var(--grn)} .ucard .chg.dn{color:var(--red)}
+      .ucard .d{font-size:12px;color:var(--mut);margin-top:5px}
+      .daybars{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+      .dbar{display:grid;grid-template-columns:132px 1fr 64px;gap:10px;align-items:center;padding:6px 0;font-size:12.5px}
+      .dbar .lbl{font-weight:600}
+      .dbar .track{height:9px;background:#131e33;border-radius:99px;overflow:hidden}
+      .dbar .track i{display:block;height:100%;border-radius:99px;background:var(--grn)}
+      .dbar .val{font-family:var(--mono);font-weight:700;text-align:right;color:var(--grn)}
+      .exch-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+      @media(min-width:900px){.exch-grid{grid-template-columns:repeat(3,1fr)}}
+      .exch{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px}
+      .exch h3{margin:0;font-size:15px}
+      .exch h3 span{font-family:var(--mono);font-size:11px;color:var(--blu);font-weight:700;letter-spacing:.06em}
+      .exch .where{font-size:11.5px;color:var(--mut2);margin:2px 0 8px}
+      .exch p{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+      .exch ul{margin:0;padding:0;list-style:none;font-size:12.5px}
+      .exch li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+      .exch li b{font-family:var(--mono);font-size:12px;white-space:nowrap}
+      .exch li span{color:var(--mut);text-align:right}
+      .idx-list{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+      .idx-row{display:grid;grid-template-columns:1fr;gap:2px;padding:11px 13px;border-top:1px solid var(--line);font-size:13px}
+      .idx-row:first-child{border-top:0}
+      @media(min-width:900px){.idx-row{grid-template-columns:170px 92px 1fr 150px;gap:10px;align-items:center}}
+      .idx-row .sym{font-family:var(--mono);font-weight:800}
+      .idx-row .etf{font-family:var(--mono);font-weight:700;color:var(--blu)}
+      .idx-row .desc{color:var(--mut);font-size:12.5px}
+      .idx-row .use{font-size:12px;color:var(--mut)}
+      .hours-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+      @media(min-width:900px){.hours-grid{grid-template-columns:repeat(3,1fr)}}
+      .hour-box{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+      .hour-box .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .hour-box .v{font-family:var(--mono);font-weight:800;font-size:16px;margin-top:3px}
+      .hour-box .d{font-size:12px;color:var(--mut);margin-top:2px}
+      /* ---------- Brasil desde 1994 ---------- */
+      .era-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+      @media(min-width:900px){.era-grid{grid-template-columns:repeat(3,1fr)}}
+      .era{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+      .era .when{font-family:var(--mono);font-weight:800;font-size:12px;color:var(--blu);letter-spacing:.05em}
+      .era h3{margin:4px 0 5px;font-size:14.5px}
+      .era p{margin:0;font-size:12.5px;color:var(--mut)}
+      .era p b{color:var(--txt)}
+      .br94-table{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow-x:auto}
+      .b94-row{display:grid;grid-template-columns:52px 92px 92px 92px 108px minmax(240px,1fr);gap:8px;padding:8px 13px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);min-width:820px}
+      .b94-row:first-child{border-top:0;background:var(--panel2);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+      .b94-row .mono{font-weight:600}
+      .b94-row .ev{color:var(--mut);font-size:12.5px}
+      .b94-row.hl{background:rgba(255,176,46,.06)}
+      /* ---------- carimbo ao vivo ---------- */
+      .livebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:10px 16px;margin-bottom:14px}
+      .live-dot{width:10px;height:10px;border-radius:50%;background:var(--mut2);flex:none}
+      .live-dot.on{background:var(--grn);box-shadow:0 0 0 4px var(--grn-dim);animation:pulse 2s infinite}
+      .live-dot.off{background:var(--amb);box-shadow:0 0 0 4px var(--amb-dim)}
+      @media (prefers-reduced-motion:reduce){.live-dot.on{animation:none}}
+      .live-main{font-family:var(--mono);font-weight:800;font-size:16px;letter-spacing:.02em}
+      .live-main small{font-weight:600}
+      .live-sp{font-family:var(--mono);font-size:12.5px;color:var(--mut);font-weight:600}
+      .live-note{margin-left:auto;font-size:11.5px;color:var(--mut2)}
+      /* ---------- trades em papel · calendário ---------- */
+      .paper-total{display:grid;grid-template-columns:1fr;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:15px 16px}
+      @media(min-width:900px){.paper-total{grid-template-columns:1.2fr 1fr 1fr;align-items:end}}
+      .paper-total .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .paper-total .big{font-family:var(--mono);font-weight:800;font-size:clamp(30px,4.6vw,42px);line-height:1.05;margin-top:3px}
+      .paper-total .mid{font-family:var(--mono);font-weight:800;font-size:clamp(20px,3vw,26px);line-height:1.1;margin-top:3px}
+      .paper-total .d{font-size:12px;color:var(--mut);margin-top:3px}
+      .paper-rules{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+      @media(min-width:900px){.paper-rules{grid-template-columns:repeat(3,1fr)}}
+      .prule{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px 15px}
+      .prule .ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+      .prule .ph b{font-size:15px}
+      .prule .ph span{font-size:11.5px;color:var(--mut2)}
+      .prule .saldo{font-family:var(--mono);font-weight:800;font-size:30px;line-height:1.1;margin-top:6px}
+      .prule .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+      .prule .split>div{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel)}
+      .prule .split .k{font-size:10.5px;color:var(--mut2);letter-spacing:.07em;text-transform:uppercase}
+      .prule .split .v{font-family:var(--mono);font-weight:800;font-size:16px;margin-top:2px}
+      .prule .meta{font-size:12px;color:var(--mut);margin-top:9px}
+      .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+      .cal-head h3{margin:0;font-family:var(--mono);font-size:16px;font-weight:800;letter-spacing:.04em}
+      .cal-nav{display:flex;gap:6px}
+      .cal-nav button{appearance:none;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font-family:var(--mono);font-weight:800;font-size:16px;width:40px;border-radius:9px;cursor:pointer}
+      .cal-nav button:disabled{opacity:.35;cursor:default}
+      .cal-nav button:focus-visible,.cal-cell:focus-visible,.paper-hrow:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      .cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut2)}
+      .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:5px}
+      .cal-cell{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:9px;padding:7px 7px 8px;text-align:left;cursor:pointer;min-height:74px;font-family:var(--sans);display:flex;flex-direction:column;gap:1px;overflow:hidden}
+      @media(max-width:640px){.cal-cell{min-height:70px;padding:5px 5px 6px}}
+      .cal-cell .dn{font-size:11.5px;font-weight:700;color:var(--mut)}
+      .cal-cell .tot{font-family:var(--mono);font-weight:800;font-size:12px;line-height:1.2}
+      @media(min-width:900px){.cal-cell .tot{font-size:13.5px}}
+      .cal-cell .rl{font-family:var(--mono);font-size:10px;color:var(--mut);line-height:1.25;white-space:nowrap}
+      @media(max-width:760px){.cal-cell .rl{display:none}}
+      .cal-cell.pos{background:var(--grn-dim);border-color:rgba(30,229,143,.28)}
+      .cal-cell.neg{background:var(--red-dim);border-color:rgba(255,77,109,.28)}
+      .cal-cell.flat{background:rgba(148,163,184,.07)}
+      .cal-cell.wknd{opacity:.42;cursor:default}
+      .cal-cell.future{border-style:dashed}
+      .cal-cell.endmark{box-shadow:inset 0 0 0 1px rgba(255,176,46,.55)}
+      .cal-cell[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--blu)}
+      .cal-cell .fed{font-size:9.5px;font-weight:800;color:var(--amb);letter-spacing:.05em}
+      .paper-detail{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px 15px}
+      .paper-detail h3{margin:0;font-size:15px;text-transform:capitalize}
+      .paper-detail .saldo{font-family:var(--mono);font-weight:800;font-size:28px;line-height:1.1;margin-top:4px}
+      .paper-drow{border-top:1px solid var(--line);padding:10px 0 2px;margin-top:10px}
+      .paper-drow .rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .paper-drow .rh b{font-size:14px}
+      .paper-drow .rh .v{font-family:var(--mono);font-weight:800;font-size:17px}
+      .paper-drow p{margin:4px 0 6px;font-size:12.5px;color:var(--mut)}
+      .paper-hist{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+      .paper-hrow{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;border-top:1px solid var(--line);color:var(--txt);padding:10px 13px;text-align:left;cursor:pointer;font-family:var(--sans);font-size:13px}
+      .paper-hrow:first-child{border-top:0}
+      .paper-hrow:hover{background:rgba(148,163,184,.05)}
+      .paper-hrow .dt{font-weight:700;text-transform:capitalize}
+      .paper-hrow .sm{font-size:12px;color:var(--mut);margin-top:1px}
+      .paper-hrow .sm .g{color:var(--grn);font-family:var(--mono);font-weight:700}
+      .paper-hrow .sm .l{color:var(--red);font-family:var(--mono);font-weight:700}
+      .paper-hrow .v{font-family:var(--mono);font-weight:800;font-size:15px;text-align:right;white-space:nowrap}
+      .paper-hrow .v small{display:block;font-family:var(--sans);font-weight:600;font-size:10px;color:var(--mut2);letter-spacing:.07em;text-transform:uppercase}
+      /* ---------- OpenBB · motor de dados ---------- */
+      .obb-search{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch;margin-bottom:12px}
+      .obb-search input{flex:1 1 180px;min-width:0;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--txt);
+        font-family:var(--mono);font-weight:700;font-size:16px;letter-spacing:.06em;padding:10px 14px;text-transform:uppercase;min-height:2.75rem}
+      .obb-search input::placeholder{color:var(--mut2);text-transform:none;letter-spacing:0;font-weight:500}
+      .obb-search input:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      .obb-go{appearance:none;border:1px solid rgba(30,229,143,.5);background:linear-gradient(180deg,#14342a,#0f2a20);color:var(--grn);
+        font-family:var(--mono);font-weight:800;font-size:14px;letter-spacing:.06em;padding:10px 22px;border-radius:10px;cursor:pointer;min-height:2.75rem}
+      .obb-go:disabled{opacity:.45;cursor:wait}
+      .obb-go:focus-visible,.obb-chip:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+      .obb-chips{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+      .obb-chip{appearance:none;border:1px solid var(--line2);background:var(--panel2);color:var(--mut);font-family:var(--mono);font-weight:700;
+        font-size:13px;padding:9px 16px;border-radius:999px;cursor:pointer;letter-spacing:.05em;min-height:2.75rem}
+      .obb-chip[aria-pressed="true"]{background:#132a22;color:var(--grn);border-color:rgba(30,229,143,.5)}
+      .obb-stamp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12.5px;color:var(--mut);margin-bottom:12px}
+      .obb-stamp .mono{font-weight:700;color:var(--txt)}
+      .obb-banner{border:1px solid rgba(255,176,46,.4);background:var(--amb-dim);color:var(--txt);border-radius:10px;padding:10px 13px;font-size:12.5px;margin-bottom:12px}
+      .obb-banner b{color:var(--amb)}
+      .obb-quote{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      @media(min-width:900px){.obb-quote{grid-template-columns:1.35fr 1fr 1fr 1fr 1fr}}
+      .obb-stat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px 13px;min-width:0}
+      .obb-stat .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .obb-stat .v{font-family:var(--mono);font-weight:800;font-size:21px;margin-top:3px;line-height:1.15;white-space:nowrap}
+      .obb-stat .v.big{font-size:27px}
+      .obb-stat .d{font-size:11.5px;color:var(--mut);margin-top:2px}
+      .obb-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--mut);margin-top:10px}
+      .obb-legend i{display:inline-block;width:18px;height:0;border-top:3px solid;border-radius:2px;margin-right:6px;vertical-align:middle}
+      canvas#obbChart{width:100%;height:360px;display:block;border-radius:10px;background:#081020;margin-top:12px}
+      @media(max-width:640px){canvas#obbChart{height:290px}}
+      .obb-read{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-top:12px;font-size:13px;color:var(--mut)}
+      .obb-read b{color:var(--txt)}
+      .obb-read .mavals{display:flex;flex-wrap:wrap;gap:8px 22px;font-family:var(--mono);font-weight:700;font-size:14px;color:var(--txt);margin-bottom:7px}
+      .obb-news{margin-top:4px}
+      .obb-nitem{display:block;padding:11px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--txt)}
+      .obb-nitem:first-child{border-top:0}
+      .obb-nitem:hover .obb-nt{color:var(--blu)}
+      .obb-nt{font-weight:600;font-size:14px;line-height:1.35}
+      .obb-nm{font-size:11.5px;color:var(--mut2);margin-top:3px;font-family:var(--mono)}
+      .obb-empty{font-size:13px;color:var(--mut);padding:12px 2px;border-top:1px solid var(--line)}
+      .obb-foot{font-size:11.5px;color:var(--mut2);margin:13px 0 0;border-top:1px dashed var(--line);padding-top:11px}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ===== TOPO ===== -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">Q</div>
+          <div>
+            <h1>QUICK <span>TERMINAL</span></h1>
+            <p>Sistema de trade com IA · abertura de Nasdaq e S&amp;P 500</p>
+          </div>
+        </div>
+        <span class="seal">Protótipo funcional — dados do snapshot real de 08/12/2026</span>
+        <div class="top-right">
+          <div class="clockbox">
+            <div class="t mono" id="nyClock">--:--:--</div>
+            <div class="d">Nova York (ET) · <span id="nyDate">—</span></div>
+          </div>
+          <div class="mkt"><span class="dot" id="mktDot"></span><span id="mktStatus">Verificando pregão…</span></div>
+        </div>
+      </header>
+
+      <!-- ===== CARIMBO AO VIVO ===== -->
+      <div class="livebar" role="status" aria-live="polite" aria-label="Atualização ao vivo">
+        <span class="live-dot" id="liveDot"></span>
+        <span class="live-main" id="liveStampMain">Dados de 16/12/2026 · conectando…</span>
+        <span class="live-sp" id="liveStampSP"></span>
+        <span class="live-note">Preços ao vivo a cada 60s · fonte: live.json</span>
+      </div>
+
+      <!-- ===== BARRA DO ATIVO ===== -->
+      <section class="assetbar" aria-label="Ativo selecionado">
+        <div class="seg" role="group" aria-label="Selecionar ativo">
+          <button type="button" id="btnQQQ" aria-pressed="true">QQQ</button>
+          <button type="button" id="btnSPY" aria-pressed="false">SPY</button>
+        </div>
+        <div>
+          <div class="spotlbl" id="assetName">Nasdaq 100 · ETF QQQ · spot do snapshot</div>
+          <div class="spotbox">
+            <span class="spot" id="spotPrice">644,16</span>
+            <span class="var up" id="dayVar">▲ +0,84% no dia</span>
+          </div>
+        </div>
+        <div class="asset-meta">
+          <div class="meta-item"><div class="k">Call wall</div><div class="v" style="color:var(--grn)" id="metaCallWall">645</div></div>
+          <div class="meta-item"><div class="k">Put wall</div><div class="v" style="color:var(--red)" id="metaPutWall">612</div></div>
+          <div class="meta-item"><div class="k">Cadeia gravada</div><div class="v" id="metaChain">3.991 linhas</div></div>
+          <div class="meta-item"><div class="k">Gravador</div><div class="v" style="color:var(--grn)">a cada 30 min</div></div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <!-- ===== GRÁFICO ===== -->
+        <section class="panel" aria-label="Gráfico principal">
+          <div class="panel-h">
+            <h2>Gráfico · 1 min</h2>
+            <span class="sub">Spot e paredes reais do snapshot · VWAP, DSRP e zonas derivados no layout</span>
+            <span class="right tag real">Paredes reais</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart"></canvas>
+            <div class="tooltip" id="tip" role="status"></div>
+          </div>
+          <div class="levels" id="levelChips" aria-label="Níveis do gráfico"></div>
+          <p class="sub" style="font-size:11.5px;color:var(--mut);margin:10px 0 0">Passe o mouse (ou toque) em um nível para ver o que ele significa. O put wall fica muito abaixo do spot: ele aparece na faixa inferior do gráfico, fora da escala das velas — é o piso estrutural do dia, não um nível da sessão.</p>
+        </section>
+
+        <!-- ===== VIÉS ===== -->
+        <section class="panel" aria-label="Painel de viés">
+          <div class="panel-h">
+            <h2>Viés do dia</h2>
+            <span class="right tag live-next">Valores do layout · ao vivo na próxima etapa</span>
+          </div>
+          <div style="text-align:center;padding:4px 0 2px">
+            <span class="stamp bull" id="biasStamp">BULLISH</span>
+            <div class="sub" style="font-size:12px;color:var(--mut);margin-top:9px" id="biasConf">Confiança do plano: 76% · leitura do fluxo de hedge</div>
+          </div>
+          <div id="gauges"></div>
+          <p class="bias-note">A tese não prevê direção: ela antecipa a <b>reação</b> do preço em cada nível, onde o hedge dos market makers concentra força. Sem fluxo a favor, não há trade.</p>
+        </section>
+      </div>
+
+      <div class="grid grid-b">
+        <!-- ===== MAPA DE PAREDES ===== -->
+        <section class="panel" aria-label="Mapa de paredes">
+          <div class="panel-h">
+            <h2>Mapa de paredes</h2>
+            <span class="sub">Open interest por strike · intensidade ilustrativa, paredes reais</span>
+            <span class="right tag real">Paredes reais</span>
+          </div>
+          <div class="wall-legend" style="margin-bottom:10px">
+            <span><i style="background:var(--red)"></i>Puts (proteção / piso)</span>
+            <span><i style="background:var(--grn)"></i>Calls (teto / ímã)</span>
+            <span><i style="background:var(--blu)"></i>Spot</span>
+          </div>
+          <div id="wallMap"></div>
+          <div class="gexrow">
+            <div class="gex">
+              <div class="k">GEX estimado · <span class="aSym">QQQ</span></div>
+              <div class="v" style="color:var(--grn)" id="gexVal">+US$ 212 mi</div>
+              <div class="d" id="gexDesc">Por movimento de 1% no spot. Gama positivo: market makers compram na queda e vendem na alta — o preço tende a ficar preso entre as paredes.</div>
+            </div>
+            <div class="gex">
+              <div class="k">Max pain · <span class="aSym">QQQ</span></div>
+              <div class="v" style="color:var(--vio)" id="maxPainVal">640</div>
+              <div class="d">Strike onde o maior valor em opções vence sem valor. Funciona como ímã perto do vencimento e ancora a pin zone.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== METODOLOGIA ===== -->
+        <section class="panel" aria-label="Metodologia implementada">
+          <div class="panel-h">
+            <h2>Metodologia implementada</h2>
+            <span class="sub">Playbook destilado · toque em um setup para abrir a regra</span>
+          </div>
+          <div id="setups"></div>
+        </section>
+      </div>
+
+      <!-- ===== OPENBB · MOTOR DE DADOS ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="OpenBB: motor de dados com busca de ativo, cotação, gráfico diário com médias móveis e notícias">
+        <div class="panel-h">
+          <h2>OpenBB · Motor de Dados</h2>
+          <span class="sub">Busca de ativo, cotação, gráfico diário com médias de 50 e 200 dias e notícias</span>
+          <span class="right tag real">Somente leitura</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:940px">É o motor aprovado depois do teste real do <b style="color:var(--txt)">OpenBB 5.0.0</b>: cotação, histórico e notícias conferidos via provider Yahoo Finance, a mesma fonte que este painel já usa. A camada de terminal de texto (Textual) ficou de fora: quem aparece é o nosso painel web. Digite o código de um ativo da bolsa dos EUA ou toque em um atalho.</p>
+
+        <form class="obb-search" id="obbForm">
+          <input type="text" id="obbInput" value="QQQ" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do ativo · ex.: AAPL, MSFT, NVDA" aria-label="Código do ativo" />
+          <button type="submit" class="obb-go" id="obbGo">Buscar</button>
+          <div class="obb-chips" role="group" aria-label="Ativos rápidos">
+            <button type="button" class="obb-chip" data-obb="QQQ" aria-pressed="true">QQQ</button>
+            <button type="button" class="obb-chip" data-obb="SPY" aria-pressed="false">SPY</button>
+            <button type="button" class="obb-chip" data-obb="NVDA" aria-pressed="false">NVDA</button>
+          </div>
+        </form>
+
+        <div class="obb-stamp" role="status" aria-live="polite">
+          <span class="mono" id="obbSymTitle">QQQ · Invesco QQQ Trust</span>
+          <span id="obbStamp">Referência da implantação · buscando dados online…</span>
+        </div>
+        <div class="obb-banner" id="obbBanner" hidden></div>
+
+        <div class="obb-quote" id="obbQuote" role="group" aria-label="Cotação do ativo"></div>
+
+        <div class="chart-wrap">
+          <canvas id="obbChart" aria-label="Gráfico diário de fechamentos do ativo com as médias móveis de 50 e 200 dias"></canvas>
+          <div class="tooltip" id="obbTip" role="status"></div>
+        </div>
+        <div class="obb-legend" aria-hidden="true">
+          <span><i style="border-color:var(--blu)"></i>Fechamento diário</span>
+          <span><i style="border-color:var(--amb)"></i>Média de 50 dias</span>
+          <span><i style="border-color:var(--vio)"></i>Média de 200 dias</span>
+        </div>
+        <p class="sub" id="obbChartNote" style="font-size:11.5px;color:var(--mut);margin:8px 0 0">Gráfico diário dos últimos 12 meses. As médias são calculadas dos fechamentos reais: a série buscada cobre 2 anos para a média de 200 dias nascer pronta.</p>
+
+        <div class="obb-read" id="obbRead" aria-label="Leitura das médias móveis"></div>
+
+        <div class="panel-h" style="margin-top:16px"><h2 style="font-size:12px">Notícias recentes · <span id="obbNewsSym">QQQ</span></h2><span class="sub">Título, fonte e hora · toque para abrir a matéria</span></div>
+        <div class="obb-news" id="obbNews"></div>
+
+        <p class="obb-foot">Dados via OpenBB (provider Yahoo Finance). Atualiza online junto com o painel.</p>
+      </section>
+
+      <!-- ===== RISCO ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Painel de risco">
+        <div class="panel-h">
+          <h2>Painel de risco · regras nossas</h2>
+          <span class="sub">Aprovadas pelo Henrique · valem para todo trade, sem exceção</span>
+          <span class="right tag real">Regras ativas</span>
+        </div>
+        <div class="risk-grid">
+          <div class="rmetric"><div class="k">Risco por trade</div><div class="v">0,25%</div><div class="d">do capital, fixo. Tamanho da posição nasce do stop, nunca do impulso.</div></div>
+          <div class="rmetric"><div class="k">Stop estrutural · teto</div><div class="v" id="stopCap">1,0 pt</div><div class="d" id="stopCapDesc">no QQQ. Stop fica no nível estrutural; se passar do teto, o trade não existe.</div></div>
+          <div class="rmetric"><div class="k">Parcial no alvo 1</div><div class="v">50% em 1R</div><div class="d">Realiza metade no primeiro ímã e deixa o resto correr com trailing.</div></div>
+          <div class="rmetric"><div class="k">Trades por dia</div><div class="v">máx. 3</div><div class="d">Qualidade sobre quantidade. Acabou a cota, acabou o dia.</div></div>
+        </div>
+
+        <div class="pnl-box">
+          <div class="pnl-head">
+            <div>
+              <div class="k" style="font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase">P&amp;L do dia (paper)</div>
+              <div class="pnl-val mono" id="pnlVal">0,00R</div>
+            </div>
+            <div class="pnl-scale mono"><span style="color:var(--red)">−2R · limite — bateu, para tudo</span><span style="color:var(--grn)">+3R · meta do dia</span></div>
+          </div>
+          <div class="pnl-track" role="img" aria-label="Medidor de P e L do dia: zero R, entre o limite de menos dois R e a meta de mais três R">
+            <div class="pnl-zone-loss"></div>
+            <div class="pnl-zone-win"></div>
+            <div class="pnl-zero"></div>
+            <div class="pnl-marker" id="pnlMarker"></div>
+          </div>
+          <div class="pnl-ticks mono"><span>−2R</span><span>−1R</span><span>0R</span><span>+1R</span><span>+2R</span><span>+3R</span></div>
+          <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">Nenhum trade executado ainda nesta sessão paper. O medidor anda em R — múltiplos do risco de cada trade — e não em dólares: é assim que o dia é julgado.</p>
+        </div>
+
+        <div class="plan-box">
+          <div class="plan-h">Plano do próximo trade · <span id="planSym">QQQ</span> <span class="tag" style="margin-left:6px">aguardando pullback</span></div>
+          <div class="plan-grid" id="planGrid"></div>
+          <p style="font-size:12px;color:var(--mut);margin:10px 0 0">Exemplo de tamanho: com capital de US$ 100.000, o risco de 0,25% é <b class="mono" style="color:var(--txt)">US$ 250</b> por trade. A quantidade sai da distância até o stop — nunca o contrário.</p>
+        </div>
+      </section>
+
+      <!-- ===== TRADES EM PAPEL · CALENDÁRIO ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Trades em papel: calendário dia a dia e conta do dinheiro das três regras">
+        <div class="panel-h">
+          <h2>Trades em papel · Calendário e dinheiro</h2>
+          <span class="sub">Três regras em paralelo, só no papel · o julgamento é pelo dinheiro: ganhou, perdeu e o saldo que sobra</span>
+          <span class="right tag live-next">Somente leitura · papel · sem dinheiro real · até 13/01/2027</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:940px">Esta é a mesma conta do acompanhamento diário, agora dentro do terminal: cada pregão entra no calendário com o resultado de cada regra, e os acumulados ficam sempre separados. Cada dia novo chega somente com o <b style="color:var(--txt)">relatório diário das 16:30 (Flórida)</b>, gerado pelos scripts da simulação, até o fim da fase em <b style="color:var(--txt)">13/01/2027</b>. Esta seção é <b style="color:var(--txt)">somente leitura</b>: nenhum resultado é lançado, alterado ou apagado por aqui, e nenhum valor entra à mão. Trades e acertos são informação secundária: quem manda é o saldo em dólares. <b style="color:var(--txt)">Último relatório incorporado: 31/12/2026.</b></p>
+
+        <div class="paper-total" role="group" aria-label="Saldo geral das três regras em dinheiro">
+          <div>
+            <div class="k">Saldo líquido · as três regras juntas</div>
+            <div class="big" style="color:var(--grn)">+US$ 1.660,71</div>
+            <div class="d">17 dias de pregão acompanhados desde 08/12/2026 · 31 trades · 15 acertos (48%)</div>
+          </div>
+          <div>
+            <div class="k">Ganhou</div>
+            <div class="mid" style="color:var(--grn)">US$ 5.014,26</div>
+            <div class="d">Soma de tudo o que as três regras ganharam, trade a trade</div>
+          </div>
+          <div>
+            <div class="k">Perdeu</div>
+            <div class="mid" style="color:var(--red)">US$ 3.353,55</div>
+            <div class="d">Soma de tudo o que as três regras perderam, trade a trade</div>
+          </div>
+        </div>
+
+        <div class="paper-rules">
+          <article class="prule" aria-label="Acumulado da regra de pullback">
+            <div class="ph"><b>Pullback</b><span>desde 08/12/2026</span></div>
+            <div class="saldo" style="color:var(--red)">−US$ 367,23</div>
+            <div class="split">
+              <div><div class="k">Ganhou</div><div class="v" style="color:var(--grn)">US$ 984,24</div></div>
+              <div><div class="k">Perdeu</div><div class="v" style="color:var(--red)">US$ 1.351,47</div></div>
+            </div>
+            <p class="meta">Saldo líquido acima · 17 sessões · 11 trades · 4 acertos (36%) · −1,471R</p>
+          </article>
+          <article class="prule" aria-label="Acumulado da regra de tendência">
+            <div class="ph"><b>Tendência</b><span>desde 17/12/2026</span></div>
+            <div class="saldo" style="color:var(--grn)">+US$ 2.027,94</div>
+            <div class="split">
+              <div><div class="k">Ganhou</div><div class="v" style="color:var(--grn)">US$ 4.030,02</div></div>
+              <div><div class="k">Perdeu</div><div class="v" style="color:var(--red)">US$ 2.002,08</div></div>
+            </div>
+            <p class="meta">Saldo líquido acima · 10 sessões · 20 trades · 11 acertos (55%) · +8,112R</p>
+          </article>
+          <article class="prule" aria-label="Acumulado da regra New Low">
+            <div class="ph"><b>New Low</b><span>desde 28/12/2026</span></div>
+            <div class="saldo" style="color:var(--mut)">US$ 0,00</div>
+            <div class="split">
+              <div><div class="k">Ganhou</div><div class="v" style="color:var(--mut)">US$ 0,00</div></div>
+              <div><div class="k">Perdeu</div><div class="v" style="color:var(--mut)">US$ 0,00</div></div>
+            </div>
+            <p class="meta">Saldo líquido acima · 4 sessões · 0 trades · fora do mercado, sem sinal em todos os dias · saldo próprio US$ 100.000,00</p>
+          </article>
+        </div>
+
+        <div class="cal-head">
+          <h3 id="paperCalTitle">Dezembro de 2026</h3>
+          <div class="cal-nav">
+            <button type="button" id="paperPrev" aria-label="Mês anterior">‹</button>
+            <button type="button" id="paperNext" aria-label="Próximo mês">›</button>
+          </div>
+        </div>
+        <div class="cal-wd" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+        <div class="cal-grid" id="paperCal" role="group" aria-label="Calendário de resultados por dia"></div>
+        <p style="font-size:12px;color:var(--mut);margin:9px 0 0">Toque em um dia para ver o detalhe de cada regra. PB = pullback · TD = tendência · NL = New Low. Os dias 08 a 11/12 entram somados como semana no histórico abaixo, porque os relatórios guardaram só o total deles. Janeiro de 2027 fecha a fase: o dia 13/01 está marcado como o fim do acompanhamento.</p>
+
+        <div class="paper-detail" id="paperDetail" aria-live="polite"></div>
+
+        <div class="panel-h" style="margin-top:16px"><h2 style="font-size:12px">Histórico dia a dia</h2><span class="sub">Do dia mais recente ao mais antigo · toque para abrir no calendário</span></div>
+        <div class="paper-hist" id="paperHist"></div>
+        <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">Referência separada, fora do calendário: no backtest de 60 sessões (22/09 a 15/12/2026) a tendência fez <b class="mono" style="color:var(--grn)">+9,38R · US$ 2.344,61</b> em 116 trades e o pullback <b class="mono" style="color:var(--red)">−9,82R · −US$ 2.456,00</b> em 74 trades. É teste sobre o passado; o que vale é o papel, dia a dia, aqui em cima.</p>
+      </section>
+
+      <!-- ===== MACRO BRASIL x EUA ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Macro Brasil e Estados Unidos: juros, inflação, PMI, bolsas e curvas">
+        <div class="panel-h">
+          <h2>Macro · Brasil × EUA</h2>
+          <span class="sub">Juros, inflação, PMI e bolsas · dados oficiais de dezembro de 2026</span>
+          <span class="right tag real">Snapshot 16/12/2026</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:940px">A foto de hoje é de aperto dos dois lados, mas por motivos diferentes. No Brasil, a Selic segue em <b style="color:var(--txt)">13,75%</b> com a inflação acima do teto da meta e a indústria em contração forte. Nos EUA, o Fed <b style="color:var(--txt)">subiu</b> os juros para 4,00% a 4,25% com a indústria expandindo e a inflação em 3,7%. Juros altos aqui e lá: é esse pano de fundo que manda no dólar, no Ibovespa e no filtro macro do nosso trade.</p>
+
+        <div class="macro-grid">
+          <div class="mcard"><div class="k">Selic · Brasil</div><div class="v" id="macro-selic-val" style="color:var(--amb)">13,75% <span style="font-size:13px">ao ano</span></div><div class="d">Copom manteve em <b>09/12/2026</b>, por unanimidade. Está nesse patamar desde 17/09/2026, quando caiu de 14,00%. Próxima reunião: 26 e 27/01/2027.</div><span class="pill warn">Juro real ± 8,9% · entre os maiores do mundo</span></div>
+          <div class="mcard"><div class="k">Fed Funds · EUA</div><div class="v" id="macro-fed-val" style="color:var(--amb)">4,00–4,25% <span style="font-size:13px">ao ano</span></div><div class="d">Fed <b>subiu 0,25 ponto em 09/12/2026</b>, por 12 votos a 0. Taxa efetiva em 4,14%. Projeção mediana do próprio Fed: 4,6% no fim de 2027.</div><span class="pill bad">Direção: mais alta à frente</span></div>
+          <div class="mcard"><div class="k">Inflação Brasil · IPCA 12m</div><div class="v" id="macro-ipca-val" style="color:var(--red)">4,82%</div><div class="d">Novembro/2026: <b>+0,36% no mês</b>, 4,47% no ano. Alimentos puxaram. Meta é 3,00% com teto de 4,50%.</div><span class="pill bad">Acima do teto da meta há 3 meses</span></div>
+          <div class="mcard"><div class="k">Inflação EUA · CPI 12m</div><div class="v" style="color:var(--red)">3,7%</div><div class="d">Novembro/2026: <b>−0,1% no mês</b> (gasolina caiu), núcleo em <b>2,9%</b> em 12 meses. Meta do Fed é 2%.</div><span class="pill warn">Acima da meta · núcleo subindo</span></div>
+          <div class="mcard"><div class="k">PMI Indústria · Brasil</div><div class="v" style="color:var(--red)">43,4</div><div class="d">S&amp;P Global, novembro/2026. Caiu de 46,1 em outubro. <b>Pior nível desde maio de 2020</b>: novos pedidos com a maior queda em 6,5 anos. PMI composto: 45,5.</div><span class="pill bad">Contração forte · abaixo de 50</span></div>
+          <div class="mcard"><div class="k">PMI Indústria · EUA (ISM)</div><div class="v" style="color:var(--grn)">55,4</div><div class="d">ISM, novembro/2026 (55,5 em outubro). <b>11º mês seguido de expansão</b>. Novos pedidos 56,9 · emprego 54,2, o maior desde ago/2022 · preços pagos ainda altos, 70,2.</div><span class="pill good">Expansão · acima de 50</span></div>
+          <div class="mcard"><div class="k">Ibovespa · B3</div><div class="v" id="macro-ibov-val">163.610 <span style="font-size:13px">pts</span></div><div class="d"><b id="macro-ibov-chg">+0,70% em 16/12/2026</b>, após 4 quedas seguidas. Máxima do dia 164.439 · giro de R$ 32,8 bi · dólar a R$ 5,777. No ano: +1,5%.</div><span class="pill warn">Dezembro acumula queda forte</span></div>
+          <div class="mcard"><div class="k">S&amp;P 500 · EUA</div><div class="v" id="macro-spx-val">6.974,08 <span style="font-size:13px">pts</span></div><div class="d"><b id="macro-spx-chg">+1,17% em 16/12/2026</b>. Nasdaq Composite 23.448,50 (+1,48%) · Dow Jones 47.916,42 (+0,43%). No ano: +1,88%.</div><span class="pill warn">Abaixo dos 7.000 · dezembro fraco</span></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px" id="pmiBox">
+          <div class="mcard">
+            <div class="k">PMI na régua · 50 é a linha da água: abaixo contrai, acima expande</div>
+            <div class="pmi-track" role="img" aria-label="Régua do PMI de 35 a 65: Brasil em 43,4 na zona de contração e Estados Unidos em 55,4 na zona de expansão">
+              <span class="pmi-mark" style="left:28%;background:var(--red)" title="Brasil 43,4"></span>
+              <span class="pmi-mark" style="left:68%;background:var(--grn)" title="EUA 55,4"></span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)"><span style="color:var(--red);font-weight:700">● Brasil 43,4 · contração</span><span>50 · neutro</span><span style="color:var(--grn);font-weight:700">EUA 55,4 · expansão ●</span></div>
+            <p style="font-size:12.5px;color:var(--mut);margin:8px 0 0">Leitura simples: a fábrica brasileira está freando com juro de 13,75% e pedido sumindo, enquanto a americana segue acelerando mesmo com o Fed subindo juro. É a maior distância entre os dois PMIs em anos, e ajuda a explicar dólar forte e Ibovespa pressionado.</p>
+          </div>
+        </div>
+
+        <div class="curve-grid">
+          <div class="curve-box">
+            <h3>Curva de juros · EUA (Treasuries)</h3>
+            <p class="sub2">Rendimento por prazo, em % ao ano · hoje × 2021 × 2016</p>
+            <canvas class="curve" id="curveUS" aria-label="Gráfico da curva de juros americana comparando 2016, 2021 e 16 de dezembro de 2026"></canvas>
+            <div class="curve-table" id="curveUSTable"></div>
+            <p style="font-size:12px;color:var(--mut);margin:9px 0 0">Hoje a curva está <b style="color:var(--txt)">alta e quase plana</b>: 4,39% em 3 meses e 4,90% em 10 anos, spread de apenas +19 pontos-base entre 2 e 10 anos. Em 2016 e 2021 o dinheiro longo custava 1,5% a 2,5%: a década de juro barato acabou.</p>
+          </div>
+          <div class="curve-box">
+            <h3>Curva de juros · Brasil (DI futuro, B3)</h3>
+            <p class="sub2">Taxa do DI por vencimento, em % ao ano · fechamento de 16/12/2026</p>
+            <canvas class="curve" id="curveBR" aria-label="Gráfico da curva de juros brasileira do DI futuro em 16 de dezembro de 2026"></canvas>
+            <div class="curve-table" id="curveBRTable"></div>
+            <p style="font-size:12px;color:var(--mut);margin:9px 0 0">A curva brasileira sobe do curto para o longo: <b style="color:var(--txt)">13,65% em jan/2027 até 14,12% em jan/2035</b>. O mercado não acredita em corte rápido: cobra prêmio crescente pelo prazo, com a inflação acima da meta e o fiscal no radar.</p>
+          </div>
+        </div>
+
+        <div class="panel-h" style="margin-top:16px"><h2 style="font-size:12px">10 anos em uma tabela · fim de cada ano</h2><span class="sub">2026 = leitura de dezembro (16/12), não o fechamento do ano</span></div>
+        <div class="macro-table" id="macroTable" role="table" aria-label="Tabela de 10 anos: Selic, juros dos EUA, inflação, Ibovespa e S e P 500"></div>
+        <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">Como ler a década: em 2020 os dois países levaram o juro quase a zero e a inflação explodiu em seguida (IPCA de 10,06% em 2021, CPI dos EUA de 7,0%). Veio o aperto de 2022–2023, e 2026 fecha com um segundo aperto americano e o Brasil ainda preso acima de 13%. O Ibovespa quase triplicou em pontos desde 2016 (60.227 → 163.610), mas em 2026 anda de lado: juro alto compete com a bolsa.</p>
+        <p style="font-size:11.5px;color:var(--mut2);margin:9px 0 0">Fontes: Banco Central (Selic, SGS 432 · decisão do Copom de 09/12/2026), IBGE (IPCA de novembro/2026, divulgado em 11/12/2026), Federal Reserve (FOMC de 09/12/2026 e H.15), BLS (CPI de novembro/2026, 10/12/2026), S&amp;P Global (PMI Brasil) e ISM (PMI EUA), B3 (Ibovespa e DI de 16/12/2026), Tesouro dos EUA (curva diária de 16/12/2026) e FRED (curvas históricas de fim de ano). Valores históricos de fim de ano: fechamentos oficiais de cada série.</p>
+      </section>
+
+      <!-- ===== BRASIL DESDE 1994 · O REAL ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Brasil desde 1994: Selic, inflação, dólar, Ibovespa e curva de juros desde o lançamento do Real">
+        <div class="panel-h">
+          <h2>Brasil desde 1994 · O nascimento do Real</h2>
+          <span class="sub">Selic, inflação, dólar e Ibovespa ano a ano, e a curva de juros brasileira</span>
+          <span class="right tag real">1994 a 2026</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:940px">Em <b style="color:var(--txt)">1º de julho de 1994</b> o Real nasceu valendo quase 1 dólar, depois de meses de URV preparando a troca da moeda. O Brasil vinha de hiperinflação: só no primeiro semestre de 1994 os preços subiram centenas de por cento. O remédio foi juro altíssimo no começo, na casa de <b style="color:var(--txt)">50% ao ano</b>, para segurar o dinheiro no banco e quebrar a inflação. Deu certo: a inflação caiu de 916% em 1994 para 22% em 1995 e para um dígito em 1996. Mas o preço foi uma Selic que nunca mais saiu do topo do mundo, e é essa história inteira que está nesta seção.</p>
+
+        <div class="macro-grid">
+          <div class="mcard"><div class="k">Selic · 1994</div><div class="v" style="color:var(--red)">± 50% <span style="font-size:13px">ao ano</span></div><div class="d">Taxa Over/Selic da época. O Copom só foi criado em 1996 e a meta formal da Selic só veio em 1999, por isso os anos de 1994 a 1998 são a taxa efetiva de fim de ano, aproximada.</div><span class="pill bad">Juro de outro mundo para segurar o Real</span></div>
+          <div class="mcard"><div class="k">IPCA · 1994</div><div class="v" style="color:var(--red)">916,4% <span style="font-size:13px">no ano</span></div><div class="d">Quase tudo veio do primeiro semestre, ainda em hiperinflação. Com o Real, o mês caiu de quase 50% em junho para a casa de 1% a 2% no fim do ano.</div><span class="pill warn">Hiperinflação ficando para trás</span></div>
+          <div class="mcard"><div class="k">Dólar · fim de 1994</div><div class="v">R$ 0,85</div><div class="d">PTAX de fechamento do ano. O Real nasceu forte de propósito: câmbio valorizado ajudava a derrubar a inflação, e o dólar ficou perto de R$ 1,00 até o começo de 1999.</div><span class="pill good">Real forte na largada</span></div>
+          <div class="mcard"><div class="k">Ibovespa · fim de 1994</div><div class="v">4.853 <span style="font-size:13px">pts</span></div><div class="d">De lá até os 163.610 pontos de hoje, o índice multiplicou por quase 34 vezes em pontos. No meio do caminho teve crise da Ásia, crise da Rússia, 2002, 2008, 2015 e a pandemia.</div><span class="pill good">163.610 hoje · quase 34x o nível de 1994</span></div>
+        </div>
+
+        <div class="curve-grid">
+          <div class="curve-box">
+            <h3>A curva brasileira no tempo · Selic de fim de ano, 1994 a 2026</h3>
+            <p class="sub2">Taxa básica em % ao ano, no fechamento de cada ano · 2026 é a leitura de 16/12</p>
+            <canvas class="curve" id="selic94" style="height:280px" aria-label="Gráfico da Selic de fim de ano de 1994 a 2026, começando perto de 50 por cento, com pico eleitoral em 2002, mínima de 2 por cento em 2020 e 13,75 por cento hoje"></canvas>
+            <p style="font-size:12px;color:var(--mut);margin:9px 0 0">A história do juro brasileiro em uma linha: começa em <b style="color:var(--txt)">±50%</b> para defender o Real, cai devagar por duas décadas com sustos em 1999, 2002 e 2015, desaba a <b style="color:var(--txt)">2% em 2020</b> na pandemia e volta a <b style="color:var(--txt)">13,75%</b> hoje. Nenhum país grande viveu tanto tempo com juro tão alto.</p>
+          </div>
+          <div class="curve-box">
+            <h3>Curva de juros · Brasil (DI futuro, B3): hoje × 2021 × 2016</h3>
+            <p class="sub2">Taxa do DI por prazo, em % ao ano · fechamento de fim de ano e 16/12/2026</p>
+            <canvas class="curve" id="curveBRHist" aria-label="Gráfico comparando a curva de juros brasileira do DI futuro em 2016, 2021 e 16 de dezembro de 2026"></canvas>
+            <div class="curve-table" id="curveBRHistTable"></div>
+            <p style="font-size:12px;color:var(--mut);margin:9px 0 0">Um aviso honesto sobre a curva: em 1994 ela não existia publicada prazo a prazo como a B3 divulga hoje. A referência sólida daquela época é a Selic, e ela ficaria muito acima deste gráfico, na casa de 50%. A comparação prazo a prazo abaixo usa as curvas do DI de <b style="color:var(--txt)">fim de 2016, fim de 2021 e de hoje</b>: repare que hoje a curva inteira está acima das duas, em todos os prazos.</p>
+          </div>
+        </div>
+
+        <div class="era-grid">
+          <article class="era"><div class="when">1994 a 1998</div><h3>Âncora cambial: Real forte, juro altíssimo</h3><p>O governo segurava o dólar perto de R$ 1,00 e pagava o preço em juro: <b>±50% em 1994</b>, pico perto de 50% de novo na crise da Rússia em 1998. A inflação caiu, mas o país vivia de capital de fora.</p></article>
+          <article class="era"><div class="when">1999 a 2002</div><h3>Câmbio flutuante e metas de inflação</h3><p>Em janeiro de 1999 o Real passou a flutuar e o dólar saltou. Nasceram as <b>metas de inflação</b>. Em 2002, o medo da eleição levou o dólar a <b>R$ 3,53</b> e a Selic a <b>25%</b>.</p></article>
+          <article class="era"><div class="when">2003 a 2010</div><h3>A queda longa do juro</h3><p>Depois do aperto de 2003, a Selic caiu de 26,5% no pico para um dígito em 2009. A bolsa disparou: Ibovespa de <b>11.268 em 2002 para 69.304 em 2010</b>, com o tombo de 2008 no meio.</p></article>
+          <article class="era"><div class="when">2011 a 2016</div><h3>Ida e volta: de 7,25% a 14,25%</h3><p>A Selic caiu a <b>7,25% em 2012</b>, a menor até então, mas a inflação não cedeu. Veio a recessão de 2015 e 2016, IPCA de <b>10,67%</b> e juro de volta a <b>14,25%</b>.</p></article>
+          <article class="era"><div class="when">2017 a 2020</div><h3>Juro de país normal, por pouco tempo</h3><p>Inflação a 2,95% em 2017 e Selic a <b>4,50% em 2019</b>. Na pandemia de 2020, o menor juro da história do Real: <b>2,00%</b>, com o dólar saltando para R$ 5,20.</p></article>
+          <article class="era"><div class="when">2021 a 2026</div><h3>A volta ao topo</h3><p>A inflação de 2021, <b>10,06%</b>, obrigou o juro a subir de 2% a 13,75% em pouco mais de um ano. Pico de <b>15% em 2025</b> e hoje, 16/12/2026, a Selic está em <b>13,75%</b>, com a curva do DI cobrando até 14,12% no prazo longo.</p></article>
+        </div>
+
+        <div class="panel-h" style="margin-top:16px"><h2 style="font-size:12px">Ano a ano · 1994 a 2026</h2><span class="sub">Selic e dólar de fim de ano · IPCA do ano fechado · Ibovespa de fim de ano</span></div>
+        <div class="br94-table" id="br94Table" role="table" aria-label="Tabela ano a ano do Brasil de 1994 a 2026 com Selic, IPCA, dólar e Ibovespa"></div>
+        <p style="font-size:12.5px;color:var(--mut);margin:10px 0 0">Como ler 32 anos em uma frase: o Real acabou com a hiperinflação e isso nunca mais voltou, mas o Brasil pagou a conta com o juro real mais alto do mundo por quase todo o período. Cada crise, 1997, 1998, 2002, 2008, 2015 e 2020, aparece na tabela como o mesmo reflexo: dólar salta, juro sobe, bolsa cai, e depois tudo se ajeita devagar. Para o nosso trade, o que importa é o regime de hoje: Selic de 13,75% e curva longa acima de 14% significam dinheiro caro competindo com qualquer ativo de risco, aqui e no QQQ.</p>
+        <p style="font-size:11.5px;color:var(--mut2);margin:9px 0 0">Fontes: Banco Central (Selic, série histórica do Copom e taxa Over anterior a 1999; dólar PTAX de fim de ano), IBGE (IPCA anual; 2026 é o acumulado em 12 meses até novembro/2026), B3 (Ibovespa de fim de ano e curva do DI futuro; 2026 é o fechamento de 16/12/2026). Valores de 1994 a 1998 da taxa de juros são efetivos de fim de ano, aproximados, porque a meta formal da Selic só existe desde 1999.</p>
+      </section>
+
+      <!-- ===== BOLSAS DOS EUA ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Bolsas dos Estados Unidos: Nasdaq, NYSE, índices e horários">
+        <div class="panel-h">
+          <h2>Bolsas dos EUA · Nasdaq e as outras</h2>
+          <span class="sub">Onde cada índice mora, o que ele mede e como ler no trade · fechamento de 16/12/2026</span>
+          <span class="right tag real">Snapshot 16/12/2026</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:940px">Os EUA não têm uma bolsa só. <b style="color:var(--txt)">Nasdaq</b> e <b style="color:var(--txt)">NYSE</b> concentram quase todas as listagens, e os índices misturam empresas das duas. No dia 16/12/2026 foi tecnologia quem puxou: o Nasdaq subiu mais que o S&amp;P 500, que subiu mais que o Dow. Essa ordem, quando se repete, diz que o apetite por risco está nas empresas de crescimento, não nas defensivas.</p>
+
+        <div class="us-cards">
+          <div class="ucard"><div class="k">Nasdaq Composite · ^IXIC</div><div class="v" id="live-ixic-val">23.448,50</div><span class="chg up" id="live-ixic-chg">▲ +1,48% no dia</span><div class="d">Todas as empresas listadas na Nasdaq, com peso enorme de tecnologia. É o termômetro mais amplo da Nasdaq.</div></div>
+          <div class="ucard"><div class="k">Nasdaq-100 · via QQQ</div><div class="v" id="live-qqq-us-val">644,16</div><span class="chg up" id="live-qqq-us-chg">▲ +0,84% · snapshot de opções</span><div class="d">As 100 maiores empresas não financeiras da Nasdaq. É o índice do nosso QQQ, o ativo principal do terminal. Preço do ETF em 08/12/2026.</div></div>
+          <div class="ucard"><div class="k">S&amp;P 500 · ^SPX</div><div class="v" id="live-gspc-us-val">6.974,08</div><span class="chg up" id="live-gspc-us-chg">▲ +1,17% no dia</span><div class="d">500 grandes empresas da NYSE e da Nasdaq juntas. É a referência oficial da bolsa americana inteira. ETF espelho: SPY, a 721,14.</div></div>
+          <div class="ucard"><div class="k">Dow Jones Industrial · ^DJI</div><div class="v" id="live-dji-val">47.916,42</div><span class="chg up" id="live-dji-chg">▲ +0,43% no dia</span><div class="d">Só 30 blue chips, a maioria da NYSE. O índice mais antigo (1896) e o mais lento para reagir: sobe menos nos dias de tecnologia.</div></div>
+        </div>
+
+        <div class="daybars" role="img" aria-label="Desempenho no dia 16 de dezembro de 2026: Nasdaq Composite mais 1,48 por cento, S e P 500 mais 1,17 por cento e Dow Jones mais 0,43 por cento">
+          <div class="k" style="font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Quem puxou o dia · 16/12/2026</div>
+          <div class="dbar"><span class="lbl">Nasdaq Composite</span><span class="track"><i id="dbar-ixic-fill" style="width:100%"></i></span><span class="val" id="dbar-ixic-val">+1,48%</span></div>
+          <div class="dbar"><span class="lbl">S&amp;P 500</span><span class="track"><i id="dbar-gspc-fill" style="width:79%"></i></span><span class="val" id="dbar-gspc-val">+1,17%</span></div>
+          <div class="dbar"><span class="lbl">Dow Jones</span><span class="track"><i id="dbar-dji-fill" style="width:29%"></i></span><span class="val" id="dbar-dji-val">+0,43%</span></div>
+          <p style="font-size:12.5px;color:var(--mut);margin:8px 0 0">Leitura prática: Nasdaq na frente do Dow por mais de 1 ponto no mesmo dia é dia de <b style="color:var(--txt)">rotação para crescimento</b>. Para o nosso trade no QQQ, é o cenário mais favorável: o fluxo procura justamente onde operamos.</p>
+        </div>
+
+        <div class="exch-grid">
+          <article class="exch">
+            <h3>Nasdaq <span>· 1971 · ELETRÔNICA</span></h3>
+            <p class="where">Nova York · primeira bolsa 100% eletrônica do mundo</p>
+            <p>Nasceu como sistema de cotações e virou a casa da tecnologia: Apple, Microsoft, Nvidia, Amazon, Alphabet e Meta são listadas aqui. Sem pregão físico, tudo é rede de computadores.</p>
+            <ul>
+              <li><b>^IXIC</b><span>Composite · todas as listadas</span></li>
+              <li><b>^NDX</b><span>Nasdaq-100 · ETF QQQ</span></li>
+              <li><b>^SOX</b><span>Semicondutores · ETF SOXX</span></li>
+            </ul>
+          </article>
+          <article class="exch">
+            <h3>NYSE <span>· 1792 · PREGÃO FÍSICO</span></h3>
+            <p class="where">Wall Street, 11 · New York Stock Exchange</p>
+            <p>A bolsa mais antiga dos EUA e a maior do mundo em valor de mercado. Casa das blue chips tradicionais: bancos, indústria, energia e consumo, como JPMorgan, Walmart e Exxon.</p>
+            <ul>
+              <li><b>^DJI</b><span>Dow Jones · 30 blue chips · ETF DIA</span></li>
+              <li><b>^NYA</b><span>NYSE Composite · todas as listadas</span></li>
+              <li><b>^SPX</b><span>S&amp;P 500 mistura NYSE + Nasdaq</span></li>
+            </ul>
+          </article>
+          <article class="exch">
+            <h3>Cboe + NYSE American <span>· OPÇÕES E PEQUENAS</span></h3>
+            <p class="where">Chicago (Cboe) · Nova York (NYSE American)</p>
+            <p>A Cboe é a maior bolsa de opções dos EUA e dona do VIX, o índice do medo que usamos no filtro macro. A NYSE American lista empresas menores e muitos ETFs. Não operamos nelas direto, mas o VIX nasce na Cboe.</p>
+            <ul>
+              <li><b>^VIX</b><span>Volatilidade do S&amp;P 500 · Cboe</span></li>
+              <li><b>Opções SPX</b><span>Base do GEX e das paredes</span></li>
+              <li><b>AMEX</b><span>Pequenas empresas e ETFs</span></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="panel-h" style="margin-top:16px"><h2 style="font-size:12px">Os outros índices que importam</h2><span class="sub">Além dos três grandes: tamanho, setor e volatilidade</span></div>
+        <div class="idx-list">
+          <div class="idx-row"><span class="sym">Russell 2000 · ^RUT</span><span class="etf">ETF IWM</span><span class="desc">2.000 empresas pequenas dos EUA. Sobe quando o apetite por risco é amplo; cai primeiro quando o crédito aperta.</span><span class="use">Termômetro de risco doméstico</span></div>
+          <div class="idx-row"><span class="sym">SOX Semicondutores · ^SOX</span><span class="etf">ETF SOXX</span><span class="desc">30 empresas de chips da Nasdaq, com Nvidia e Broadcom. Costuma antecipar o Nasdaq-100: chip forte, tecnologia forte.</span><span class="use">Antena do QQQ</span></div>
+          <div class="idx-row"><span class="sym">S&amp;P MidCap 400</span><span class="etf">ETF MDY</span><span class="desc">400 empresas médias. Fica entre o S&amp;P 500 e o Russell 2000 e mostra se a alta é só das gigantes ou do mercado inteiro.</span><span class="use">Largura do mercado</span></div>
+          <div class="idx-row"><span class="sym">NYSE Composite · ^NYA</span><span class="etf">—</span><span class="desc">Todas as empresas listadas na NYSE. Visão mais pura da bolsa tradicional, sem o peso da tecnologia da Nasdaq.</span><span class="use">Contraste com o Nasdaq</span></div>
+          <div class="idx-row"><span class="sym">VIX · ^VIX</span><span class="etf">Cboe</span><span class="desc">Volatilidade implícita das opções do S&amp;P 500 em 30 dias. Hoje na faixa de 14,2 no nosso filtro: mercado calmo.</span><span class="use">Semáforo do filtro macro</span></div>
+        </div>
+
+        <div class="hours-grid">
+          <div class="hour-box"><div class="k">Pré-mercado</div><div class="v">04:00 – 09:30 ET</div><div class="d">06:00 – 11:30 em Brasília · liquidez fina, spreads largos. A gente lê, não opera.</div></div>
+          <div class="hour-box"><div class="k">Pregão regular · Nasdaq e NYSE</div><div class="v">09:30 – 16:00 ET</div><div class="d">11:30 – 18:00 em Brasília · nossa janela de execução é só os primeiros 20 minutos, 09:30–09:50 ET.</div></div>
+          <div class="hour-box"><div class="k">After-hours</div><div class="v">16:00 – 20:00 ET</div><div class="d">18:00 – 22:00 em Brasília · balanços saem aqui e o preço pode pular sem liquidez. Trade novo, nunca.</div></div>
+        </div>
+        <p style="font-size:11.5px;color:var(--mut2);margin:10px 0 0">Fontes: fechamentos de 16/12/2026 já citados na seção Macro (Nasdaq Composite 23.448,50 · S&amp;P 500 6.974,08 · Dow Jones 47.916,42) e snapshot de opções de 08/12/2026 do terminal (QQQ 644,16 · SPY 721,14). Estrutura das bolsas e dos índices: Nasdaq, NYSE/ICE, S&amp;P Dow Jones Indices, FTSE Russell e Cboe. Horários oficiais de negociação das bolsas, convertidos de ET para Brasília (ET está 2 horas atrás de Brasília em dezembro).</p>
+      </section>
+
+      <!-- ===== HISTÓRICO 10 ANOS · TODOS OS INDICADORES ===== -->
+      <section class="panel" style="margin-top:14px" aria-label="Histórico de 10 anos de todos os indicadores">
+        <div class="panel-h">
+          <h2>Histórico · últimos 10 anos</h2>
+          <span class="sub">Todos os indicadores que acompanhamos, agora com Ibovespa e S&amp;P 500 · 2016 — 2026 · fechamento de fim de ano</span>
+          <span class="right tag real">2016–2024 fechamento anual · 2026 snapshot do terminal</span>
+        </div>
+        <p style="font-size:13px;color:var(--mut);margin:0 0 13px;max-width:920px">É o contexto por trás do trade do dia. Em 10 anos dá para ver o regime: QQQ e SPY multiplicaram, o ouro disparou como proteção, o TLT desabou quando os juros subiram em 2022, o DXY andou de lado e o VIX só explode nas crises (2018, 2020, 2022). Toque em um indicador para abrir a série dele.</p>
+
+        <div class="hist-seg" role="group" aria-label="Selecionar indicador histórico" id="histSeg">
+          <button type="button" data-h="ALL" aria-pressed="true">VISÃO GERAL · base 100</button>
+          <button type="button" data-h="QQQ" aria-pressed="false">QQQ</button>
+          <button type="button" data-h="SPY" aria-pressed="false">SPY</button>
+          <button type="button" data-h="VIX" aria-pressed="false">VIX</button>
+          <button type="button" data-h="DXY" aria-pressed="false">DXY</button>
+          <button type="button" data-h="TLT" aria-pressed="false">TLT · juros longos</button>
+          <button type="button" data-h="GOLD" aria-pressed="false">OURO</button>
+          <button type="button" data-h="IBOV" aria-pressed="false">IBOVESPA</button>
+          <button type="button" data-h="SPX" aria-pressed="false">S&amp;P 500</button>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="histChart"></canvas>
+          <div class="tooltip" id="histTip" role="status"></div>
+        </div>
+        <p class="sub" id="histCaption" style="font-size:12px;color:var(--mut);margin:9px 0 0">Visão geral normalizada: todos começam em 100 em 2016. Assim compara força, não preço. QQQ e ouro lideram a década; TLT é o único no vermelho.</p>
+
+        <div class="hist-stats" id="histStats"></div>
+
+        <div class="hist-cards" id="histCards" aria-label="Resumo de 10 anos por indicador"></div>
+
+        <div class="hist-table" id="histTable" role="table" aria-label="Tabela ano a ano do indicador selecionado"></div>
+
+        <p style="font-size:11.5px;color:var(--mut2);margin:11px 0 0">Como ler no nosso trade: <b style="color:var(--txt)">VIX</b> alto = medo, paredes mais largas e stop mais caro. <b style="color:var(--txt)">DXY</b> forte aperta o QQQ. <b style="color:var(--txt)">TLT</b> caindo = juros subindo, tecnologia sofre. <b style="color:var(--txt)">Ouro</b> subindo junto com VIX = busca por proteção. Nenhum deles manda sozinho: é o conjunto que define o filtro macro do dia (setup 8).</p>
+      </section>
+
+      <!-- ===== RODAPÉ ===== -->
+      <footer class="foot">
+        <p class="honest">Backtest inicial (7 sessões): <b>−0,69R</b>. Nada de dinheiro real até o backtest provar valor.</p>
+        <p>Fonte dos dados: primeiro snapshot do nosso gravador de opções, 08/12/2026 — QQQ com 3.991 linhas de cadeia (spot 644,16 · call wall 645 · put wall 612) e SPY com 3.526 linhas (spot 721,14 · call wall 722 · put wall 686). GEX estimado e max pain calculados sobre esse snapshot. Velas, variação do dia, VWAP, DSRP, zonas e intensidades do mapa são valores do layout, derivados das paredes reais; os painéis de fluxo acendem ao vivo na próxima etapa.</p>
+        <p>Histórico de 10 anos: fechamentos de fim de ano (2016–2025) das séries públicas de QQQ, SPY, VIX, DXY, TLT e ouro (Yahoo Finance / Nasdaq / FRED / LBMA) e dos índices Ibovespa (B3) e S&amp;P 500; 2026 é o snapshot do terminal em 08/12/2026 para os ETFs e o fechamento de 16/12/2026 para os índices de bolsa, não o fechamento do ano. Serve como contexto de regime, não como cotação ao vivo.</p>
+        <p>Macro Brasil × EUA: snapshot montado em 16/12/2026 com Banco Central, IBGE, Federal Reserve, BLS, S&amp;P Global, ISM, B3 e Tesouro dos EUA, com os valores e as datas citados em cada card da seção.</p>
+        <p>Brasil desde 1994: série anual montada com Banco Central (Selic e dólar PTAX de fim de ano), IBGE (IPCA anual) e B3 (Ibovespa de fim de ano e curvas do DI futuro de fim de 2016, fim de 2021 e 16/12/2026). A taxa de juros de 1994 a 1998 é a taxa efetiva de fim de ano, aproximada, porque a meta formal da Selic só existe desde 1999; a curva do DI prazo a prazo só é comparável nos anos recentes, como a própria seção explica.</p>
+        <p>Bolsas dos EUA: fechamentos de 16/12/2026 (Nasdaq Composite, S&amp;P 500 e Dow Jones) e estrutura oficial de Nasdaq, NYSE, Cboe, S&amp;P Dow Jones Indices e FTSE Russell, com os horários de pregão convertidos de Nova York para Brasília.</p>
+        <p>Trades em papel: resultados dos relatórios diários da simulação, de 08/12/2026 a 18/12/2026, com os dias 08 a 11/12 somados como semana (os relatórios guardaram só o total). Pullback −US$ 198,56 e tendência +US$ 1.500,00; saldo geral +US$ 1.301,44. Os dias seguintes entram a cada relatório diário das 16:30 (Flórida) até 13/01/2027. Nenhum dinheiro real envolvido.</p>
+        <p class="faith">DEUS é tudo. Sem DEUS não somos nada — e DEUS continua sendo DEUS.</p>
+      </footer>
+    </div>
+
+    <style>
+      /* ---------- metodologia ---------- */
+      .setup{border:1px solid var(--line);border-radius:11px;margin-bottom:9px;background:var(--panel2);overflow:hidden}
+      .setup-head{width:100%;display:flex;align-items:center;gap:11px;background:transparent;border:0;color:var(--txt);
+        padding:11px 13px;cursor:pointer;text-align:left;font-family:var(--sans)}
+      .setup-num{width:27px;height:27px;flex:none;border-radius:8px;display:grid;place-items:center;
+        font-family:var(--mono);font-weight:800;font-size:13px;background:#16233c;color:var(--blu);border:1px solid var(--line2)}
+      .setup-t{font-weight:600;font-size:14px;line-height:1.3}
+      .setup-t small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:1px}
+      .status{margin-left:auto;flex:none;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;
+        padding:4px 9px;border-radius:999px;text-transform:uppercase}
+      .status.ativo{color:var(--grn);background:var(--grn-dim);border:1px solid rgba(30,229,143,.4)}
+      .status.armado{color:var(--blu);background:var(--blu-dim);border:1px solid rgba(62,198,255,.4)}
+      .status.aguardando{color:var(--mut);background:rgba(148,163,184,.08);border:1px solid var(--line2)}
+      .status.invalidado{color:var(--red);background:var(--red-dim);border:1px solid rgba(255,77,109,.4)}
+      .setup-body{display:none;padding:2px 14px 13px 51px;font-size:13px;color:var(--mut)}
+      .setup.open .setup-body{display:block}
+      .setup-body b{color:var(--txt)}
+      .q3{margin:6px 0 0;padding:0;list-style:none;counter-reset:q}
+      .q3 li{padding:5px 0 5px 26px;position:relative;color:var(--txt);font-size:13px}
+      .q3 li::before{counter-increment:q;content:counter(q);position:absolute;left:0;top:4px;width:19px;height:19px;border-radius:6px;
+        background:var(--grn-dim);color:var(--grn);font-family:var(--mono);font-size:11px;font-weight:800;display:grid;place-items:center}
+      .semas{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+      .sema{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;font-weight:600;
+        border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel)}
+      .sema i{width:10px;height:10px;border-radius:50%;flex:none}
+      .sema .ok{background:var(--grn);box-shadow:0 0 7px rgba(30,229,143,.7)}
+      .sema .warn{background:var(--amb);box-shadow:0 0 7px rgba(255,176,46,.7)}
+      .sema small{color:var(--mut);font-weight:500}
+      /* ---------- risco ---------- */
+      .risk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      @media(min-width:900px){.risk-grid{grid-template-columns:repeat(4,1fr)}}
+      .rmetric{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+      .rmetric .k{font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase}
+      .rmetric .v{font-family:var(--mono);font-weight:800;font-size:22px;margin:3px 0}
+      .rmetric .d{font-size:12px;color:var(--mut)}
+      .pnl-box{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:15px 16px}
+      .pnl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+      .pnl-val{font-size:30px;font-weight:800;line-height:1.1}
+      .pnl-scale{display:flex;flex-direction:column;gap:2px;font-size:11.5px;text-align:right}
+      .pnl-track{position:relative;height:16px;border-radius:99px;background:#131e33;margin-top:13px;overflow:visible}
+      .pnl-zone-loss{position:absolute;left:0;top:0;height:100%;width:40%;border-radius:99px 0 0 99px;background:linear-gradient(90deg,rgba(255,77,109,.5),rgba(255,77,109,.14))}
+      .pnl-zone-win{position:absolute;right:0;top:0;height:100%;width:60%;border-radius:0 99px 99px 0;background:linear-gradient(90deg,rgba(30,229,143,.12),rgba(30,229,143,.4))}
+      .pnl-zero{position:absolute;left:40%;top:-3px;width:2px;height:22px;background:#e8eef7;opacity:.65}
+      .pnl-marker{position:absolute;left:40%;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--blu);
+        transform:translate(-50%,-50%);box-shadow:0 2px 10px rgba(0,0,0,.55)}
+      .pnl-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut2);margin-top:7px;padding:0 1px}
+      .plan-box{margin-top:12px;border:1px dashed rgba(62,198,255,.35);border-radius:11px;padding:14px 16px;background:rgba(62,198,255,.04)}
+      .plan-h{font-weight:700;font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+      .plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:11px}
+      @media(min-width:900px){.plan-grid{grid-template-columns:repeat(4,1fr)}}
+      .plan-cell .k{font-size:10.5px;color:var(--mut2);letter-spacing:.07em;text-transform:uppercase}
+      .plan-cell .v{font-family:var(--mono);font-weight:800;font-size:19px;margin-top:2px}
+      .plan-cell .d{font-size:11.5px;color:var(--mut)}
+      /* ---------- rodapé ---------- */
+      .foot{margin-top:16px;padding:16px 4px 4px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+      .foot p{margin:0 0 8px;max-width:1050px}
+      .foot .honest{font-size:14px;color:var(--txt)}
+      .foot .honest b{font-family:var(--mono);color:var(--red)}
+      .foot .faith{color:var(--amb);font-weight:600}
+      .fade{animation:fadein .35s ease}
+      @keyframes fadein{from{opacity:.25}to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.fade{animation:none}.bar .fill{transition:none}}
+    </style>
+
+    <script>
+    (function(){
+      "use strict";
+      var fmt = function(v, dec){ return v.toLocaleString("pt-BR",{minimumFractionDigits:dec, maximumFractionDigits:dec}); };
+
+      /* ================= DADOS REAIS DO SNAPSHOT ================= */
+      var ASSETS = {
+        QQQ: {
+          name: "Nasdaq 100 · ETF QQQ · spot real · variação do layout",
+          spot: 644.16, dayVar: "+0,84%", varPct: 0.0084, up: true,
+          callWall: 645, putWall: 612, chain: "3.991 linhas",
+          vwap: 641.40, maxPain: 640, pinLo: 638, pinHi: 642,
+          pullLo: 642.80, pullHi: 643.60, dsrp: 641.90,
+          gex: "+US$ 212 mi",
+          gexDesc: "Por movimento de 1% no spot. Gama positivo: market makers compram na queda e vendem na alta — o preço tende a ficar preso entre as paredes.",
+          bias: { stamp:"BULLISH", cls:"bull", conf:"Confiança do plano: 76% · leitura do fluxo de hedge",
+            gauges:[
+              {t:"Fluxo de hedge · Buyers × Sellers", v:"Buyers 67%", pct:67, cls:"g", l:"Buyers", lv:"US$ 1,84 bi", r:"Sellers", rv:"US$ 0,92 bi", sub:"Dólares de hedge comprando proteção para cima"},
+              {t:"Delta Hedging · peso em puts", v:"62% puts", pct:62, cls:"a", l:"Puts", lv:"62%", r:"Calls", rv:"38%", sub:"Hedge concentrado em puts: o fluxo empurra contra a queda"},
+              {t:"Time Pressure", v:"71 / 100", pct:71, cls:"b", l:"Pressão do tempo sobre o hedge", lv:"", r:"", rv:"71", sub:"Quanto maior, mais urgente o ajuste dos market makers"},
+              {t:"Pressão · Institucional × Varejo", v:"Institucional 78", pct:78, cls:"g", l:"Institucional", lv:"78", r:"Varejo", rv:"34", sub:"Dinheiro grande posicionado; varejo do outro lado"}
+            ]},
+          walls: [
+            {s:660, put:9,  call:58},
+            {s:655, put:14, call:76},
+            {s:650, put:22, call:118},
+            {s:645, put:18, call:162, cw:true},
+            {s:644, put:40, call:95, spot:true},
+            {s:640, put:96, call:82},
+            {s:635, put:71, call:48},
+            {s:630, put:88, call:34},
+            {s:625, put:74, call:25},
+            {s:620, put:62, call:18},
+            {s:612, put:148, call:12, pw:true}
+          ],
+          plan: [
+            {k:"Entrada · pullback", v:"642,90", d:"Na zona de pullback, nunca no rompimento esticado."},
+            {k:"Stop · DSRP", v:"641,90", d:"O mesmo DSRP do gráfico: 1,0 pt de risco, no teto. Fechou abaixo, sai."},
+            {k:"Alvo 1 · ímã", v:"645,00", d:"Call wall. Parcial de 50% e stop no zero a zero."},
+            {k:"Alvo 2 · extensão", v:"650,00", d:"Próxima parede. O resto corre com trailing."}
+          ],
+          stopCap:"1,0 pt", stopDesc:"no QQQ. Stop fica no nível estrutural; se passar do teto, o trade não existe."
+        },
+        SPY: {
+          name: "S&P 500 · ETF SPY · spot real · variação do layout",
+          spot: 721.14, dayVar: "+0,32%", varPct: 0.0032, up: true,
+          callWall: 722, putWall: 686, chain: "3.526 linhas",
+          vwap: 718.60, maxPain: 716, pinLo: 715, pinHi: 719,
+          pullLo: 719.40, pullHi: 720.30, dsrp: 718.90,
+          gex: "+US$ 486 mi",
+          gexDesc: "Por movimento de 1% no spot. Gama positivo e maior que o do QQQ: o SPY tende a andar mais preso entre as paredes.",
+          bias: { stamp:"NEUTRO", cls:"neut", conf:"Confiança do plano: 74% · fluxo dividido, sem pressa",
+            gauges:[
+              {t:"Fluxo de hedge · Buyers × Sellers", v:"Buyers 54%", pct:54, cls:"a", l:"Buyers", lv:"US$ 2,41 bi", r:"Sellers", rv:"US$ 2,05 bi", sub:"Quase meio a meio: nenhum lado manda no dia"},
+              {t:"Delta Hedging · peso em puts", v:"55% puts", pct:55, cls:"a", l:"Puts", lv:"55%", r:"Calls", rv:"45%", sub:"Hedge equilibrado entre puts e calls"},
+              {t:"Time Pressure", v:"48 / 100", pct:48, cls:"b", l:"Pressão do tempo sobre o hedge", lv:"", r:"", rv:"48", sub:"Pressão média: ajustes graduais, sem urgência"},
+              {t:"Pressão · Institucional × Varejo", v:"Institucional 61", pct:61, cls:"a", l:"Institucional", lv:"61", r:"Varejo", rv:"52", sub:"Institucional levemente à frente; varejo ativo dos dois lados"}
+            ]},
+          walls: [
+            {s:735, put:8,  call:61},
+            {s:730, put:12, call:83},
+            {s:725, put:18, call:109},
+            {s:722, put:20, call:154, cw:true},
+            {s:720, put:66, call:98, spot:true},
+            {s:715, put:102, call:74},
+            {s:710, put:84, call:52},
+            {s:705, put:69, call:36},
+            {s:700, put:81, call:28},
+            {s:695, put:58, call:16},
+            {s:686, put:132, call:10, pw:true}
+          ],
+          plan: [
+            {k:"Entrada · pullback", v:"719,70", d:"Na zona de pullback, nunca no rompimento esticado."},
+            {k:"Stop · DSRP", v:"718,90", d:"O mesmo DSRP do gráfico: 0,8 pt de risco, no teto. Fechou abaixo, sai."},
+            {k:"Alvo 1 · ímã", v:"722,00", d:"Call wall. Parcial de 50% e stop no zero a zero."},
+            {k:"Alvo 2 · extensão", v:"725,00", d:"Próxima parede. O resto corre com trailing."}
+          ],
+          stopCap:"0,8 pt", stopDesc:"no SPY. Stop fica no nível estrutural; se passar do teto, o trade não existe."
+        }
+      };
+
+      var LEVELS = function(a){
+        return [
+          {id:"cw", label:"CALL WALL", val:a.callWall, color:"#1ee58f", dash:[7,5], w:2,
+           tip:"Maior concentração de calls da cadeia.", desc:"É o teto do dia e um ímã: o preço é atraído e tende a reagir nela. Alvo natural dos trades de alta."},
+          {id:"pull", label:"PULLBACK", val:a.pullHi, val2:a.pullLo, color:"#3ec6ff", zone:true,
+           tip:"Zona de entrada do plano: " + fmt(a.pullLo,2) + " a " + fmt(a.pullHi,2) + ".", desc:"Entrada só no retorno do preço a esta faixa. Perseguir rompimento esticado é proibido pela metodologia."},
+          {id:"spot", label:"SPOT", val:a.spot, color:"#e8eef7", dash:[], w:1.5,
+           tip:"Preço real do snapshot de 08/12/2026.", desc:"Último preço gravado pelo nosso gravador de opções neste ativo."},
+          {id:"dsrp", label:"DSRP · invalidação", val:a.dsrp, color:"#ff4d6d", dash:[], w:2.5,
+           tip:"Invalidação absoluta da tese.", desc:"Candle de 1 min fechou através deste nível, a tese morre e sai sem discutir. Sem exceção, sem esperança."},
+          {id:"vwap", label:"VWAP", val:a.vwap, color:"#ffb02e", dash:[], w:2,
+           tip:"Preço médio do dia, ponderado por volume.", desc:"Referência das mesas institucionais. Acima dela, compradores mandam na sessão; abaixo, os vendedores."},
+          {id:"pin", label:"PIN ZONE · MAX PAIN " + a.maxPain, val:a.pinHi, val2:a.pinLo, color:"#b18cff", zone:true,
+           tip:"Faixa de pin: " + a.pinLo + " a " + a.pinHi + " · max pain em " + a.maxPain + ".", desc:"Região onde o maior valor em opções vence sem valor. Perto do vencimento, o preço tende a ficar preso aqui."},
+          {id:"pw", label:"PUT WALL", val:a.putWall, color:"#ff4d6d", dash:[7,5], w:2,
+           tip:"Maior concentração de puts da cadeia.", desc:"É o piso estrutural do dia. Enquanto estiver de pé, quedas tendem a encontrar defesa nela."}
+        ];
+      };
+
+      /* ================= ESTADO ================= */
+      var current = "QQQ";
+      var candles = [];
+
+      function rng(seed){ var t = seed; return function(){ t += 0x6D2B79F5; var r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+
+      function genCandles(a, seed){
+        /* Caminho coerente com a variação do dia exibida: abre em spot/(1+var)
+           e oscila entre a pin zone e a call wall até fechar no spot real. */
+        var rand = rng(seed), out = [];
+        var open0 = a.spot / (1 + a.varPct);
+        var price = open0, n = 84;
+        var span = a.callWall - a.pinLo;
+        for (var i = 0; i < n; i++){
+          var target = open0 + (a.spot - open0) * (i / (n - 1));
+          var drift = (target - price) * 0.22;
+          var vol = span * 0.055;
+          var o = price;
+          var c = o + drift + (rand() - 0.48) * vol;
+          c = Math.max(a.pinLo - span * 0.10, Math.min(a.callWall + span * 0.05, c));
+          var h = Math.max(o, c) + rand() * vol * 0.5;
+          var l = Math.min(o, c) - rand() * vol * 0.5;
+          out.push({o:o, h:h, l:l, c:c, v: 0.35 + rand()});
+          price = c;
+        }
+        out[out.length - 1].c = a.spot;
+        out[out.length - 1].h = Math.max(out[out.length - 1].h, a.spot);
+        out[out.length - 1].l = Math.min(out[out.length - 1].l, a.spot);
+        return out;
+      }
+
+      /* ================= GRÁFICO ================= */
+      var canvas = document.getElementById("chart");
+      var ctx = canvas.getContext("2d");
+      var tip = document.getElementById("tip");
+      var plot = null, yOf = null, curLevels = [];
+
+      function drawChart(){
+        var a = ASSETS[current];
+        curLevels = LEVELS(a);
+        var dpr = window.devicePixelRatio || 1;
+        var W = canvas.clientWidth, H = canvas.clientHeight;
+        if (!W) return;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        var padR = 118, padL = 6, padT = 12, padB = 40;
+        var pw = W - padL - padR, ph = H - padT - padB;
+        var span = a.callWall - a.pinLo;
+        var yMin = a.pinLo - span * 0.16;
+        var yMax = a.callWall + span * 0.20;
+        yOf = function(v){ return padT + (yMax - v) / (yMax - yMin) * ph; };
+        plot = {x:padL, y:padT, w:pw, h:ph, yMin:yMin, yMax:yMax};
+
+        /* grade + eixo Y */
+        ctx.font = "10.5px 'JetBrains Mono', monospace";
+        var steps = 5;
+        for (var i = 0; i <= steps; i++){
+          var v = yMin + (yMax - yMin) * i / steps, y = yOf(v);
+          ctx.strokeStyle = "rgba(148,163,184,.08)"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+          ctx.fillStyle = "#5d6b82"; ctx.textAlign = "left";
+          ctx.fillText(fmt(v, 1), padL + 4, y - 4);
+        }
+        /* zonas */
+        curLevels.forEach(function(L){
+          if (!L.zone) return;
+          var y1 = yOf(L.val), y2 = yOf(L.val2);
+          ctx.fillStyle = L.color + "1f";
+          ctx.fillRect(padL, y1, pw, y2 - y1);
+        });
+        /* volume */
+        var vmax = 0; candles.forEach(function(c){ if (c.v > vmax) vmax = c.v; });
+        var cw = pw / candles.length;
+        candles.forEach(function(c, i){
+          var x = padL + i * cw + cw / 2;
+          var vh = (c.v / vmax) * ph * 0.13;
+          ctx.fillStyle = c.c >= c.o ? "rgba(30,229,143,.28)" : "rgba(255,77,109,.28)";
+          ctx.fillRect(x - cw * 0.32, padT + ph - vh, cw * 0.64, vh);
+        });
+        /* velas */
+        candles.forEach(function(c, i){
+          var x = padL + i * cw + cw / 2;
+          var up = c.c >= c.o, col = up ? "#1ee58f" : "#ff4d6d";
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
+          var yO = yOf(c.o), yC = yOf(c.c);
+          var top = Math.min(yO, yC), hgt = Math.max(2, Math.abs(yC - yO));
+          ctx.fillRect(x - cw * 0.34, top, cw * 0.68, hgt);
+        });
+        /* linhas dos níveis (put wall fora da escala: faixa na base) */
+        ctx.textAlign = "left";
+        var labelItems = [];
+        curLevels.forEach(function(L){
+          if (L.id === "pw") return;
+          if (L.zone) {
+            ctx.strokeStyle = L.color + "55"; ctx.setLineDash([3,4]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, yOf(L.val)); ctx.lineTo(padL + pw, yOf(L.val)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(padL, yOf(L.val2)); ctx.lineTo(padL + pw, yOf(L.val2)); ctx.stroke();
+            ctx.setLineDash([]);
+            labelItems.push({ L:L, yLine: yOf((L.val + L.val2) / 2), name: L.id === "pin" ? "PIN · MP " + a.maxPain : L.label, valTxt: fmt(L.val2,0) + "–" + fmt(L.val,0) });
+            return;
+          }
+          var y = yOf(L.val);
+          ctx.strokeStyle = L.color; ctx.lineWidth = L.w; ctx.setLineDash(L.dash);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+          ctx.setLineDash([]); ctx.lineWidth = 1;
+          labelItems.push({ L:L, yLine: y, name: L.id === "dsrp" ? "DSRP" : L.label, valTxt: fmt(L.val, 2) });
+        });
+        /* rótulos à direita, escalonados para nunca sobrepor */
+        labelItems.sort(function(p, q){ return p.yLine - q.yLine; });
+        var minGap = 25, prevY = padT + 6;
+        labelItems.forEach(function(it){ it.yLab = Math.max(it.yLine, prevY); prevY = it.yLab + minGap; });
+        var over = prevY - minGap - (padT + ph - 4);
+        if (over > 0) labelItems.forEach(function(it){ it.yLab -= over; });
+        labelItems.forEach(function(it){
+          var lx = padL + pw + 12;
+          if (Math.abs(it.yLab - it.yLine) > 3){
+            ctx.strokeStyle = it.L.color + "88"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL + pw, it.yLine); ctx.lineTo(padL + pw + 7, it.yLab - 3); ctx.stroke();
+          }
+          ctx.fillStyle = it.L.color; ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+          ctx.fillText(it.name, lx, it.yLab - 2);
+          ctx.font = "10px 'JetBrains Mono', monospace"; ctx.fillStyle = "#c7d2e2";
+          ctx.fillText(it.valTxt, lx, it.yLab + 10);
+        });
+        /* faixa do put wall, fora da escala */
+        var pwY = padT + ph + 9;
+        ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 2; ctx.setLineDash([7,5]);
+        ctx.beginPath(); ctx.moveTo(padL, pwY); ctx.lineTo(padL + pw, pwY); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1;
+        ctx.fillStyle = "#ff4d6d"; ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+        ctx.fillText("PUT WALL ▼", padL + pw + 12, pwY - 1);
+        ctx.font = "10px 'JetBrains Mono', monospace"; ctx.fillStyle = "#c7d2e2";
+        ctx.fillText(fmt(a.putWall, 2), padL + pw + 12, pwY + 11);
+        /* eixo X */
+        ctx.fillStyle = "#5d6b82"; ctx.font = "10.5px 'JetBrains Mono', monospace";
+        var times = ["09:30","10:15","11:00","11:45","12:30","13:15","14:00","14:45","15:30"];
+        times.forEach(function(t, i){
+          var x = padL + pw * i / (times.length - 1);
+          ctx.textAlign = i === 0 ? "left" : (i === times.length - 1 ? "right" : "center");
+          ctx.fillText(t, x, H - 6);
+        });
+        ctx.textAlign = "left";
+      }
+
+      function showTip(html, x, y){
+        tip.innerHTML = html;
+        tip.classList.add("show");
+        var wrap = canvas.parentElement.getBoundingClientRect();
+        var tx = Math.min(x + 14, wrap.width - 260), ty = Math.max(4, y - 10);
+        tip.style.left = tx + "px"; tip.style.top = ty + "px";
+      }
+      function hideTip(){ tip.classList.remove("show"); }
+
+      function levelAt(my){
+        if (!plot || !yOf) return null;
+        var best = null, bd = 14;
+        curLevels.forEach(function(L){
+          if (L.id === "pw"){
+            var d0 = Math.abs((plot.y + plot.h + 9) - my);
+            if (d0 < 16) best = L;
+            return;
+          }
+          var ys = L.zone ? [yOf(L.val), yOf(L.val2), yOf((L.val + L.val2) / 2)] : [yOf(L.val)];
+          ys.forEach(function(y){ var d = Math.abs(y - my); if (d < bd){ bd = d; best = L; } });
+        });
+        return best;
+      }
+      canvas.addEventListener("mousemove", function(e){
+        var r = canvas.getBoundingClientRect();
+        var L = levelAt(e.clientY - r.top);
+        if (L) showTip("<b style='color:" + L.color + "'>" + L.label + " · " + (L.zone ? fmt(L.val2,2) + "–" + fmt(L.val,2) : fmt(L.val,2)) + "</b><p>" + L.desc + "</p>", e.clientX - r.left, e.clientY - r.top);
+        else hideTip();
+      });
+      canvas.addEventListener("mouseleave", hideTip);
+      canvas.addEventListener("touchstart", function(e){
+        var t = e.touches[0], r = canvas.getBoundingClientRect();
+        var L = levelAt(t.clientY - r.top);
+        if (L) showTip("<b style='color:" + L.color + "'>" + L.label + "</b><p>" + L.desc + "</p>", t.clientX - r.left, t.clientY - r.top);
+      }, {passive:true});
+
+      /* chips de níveis */
+      function renderChips(){
+        var a = ASSETS[current];
+        var box = document.getElementById("levelChips");
+        box.innerHTML = "";
+        LEVELS(a).forEach(function(L){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "lvl";
+          b.innerHTML = "<i style='border-color:" + L.color + "'></i>" + L.label + " <small>" + (L.zone ? fmt(L.val2,0) + "–" + fmt(L.val,0) : fmt(L.val,2)) + "</small>";
+          b.addEventListener("mouseenter", function(){ var r = b.getBoundingClientRect(), w = canvas.parentElement.getBoundingClientRect();
+            showTip("<b style='color:" + L.color + "'>" + L.tip + "</b><p>" + L.desc + "</p>", Math.max(0, r.left - w.left), canvas.clientHeight - 30); });
+          b.addEventListener("mouseleave", hideTip);
+          b.addEventListener("focus", function(){ var r = b.getBoundingClientRect(), w = canvas.parentElement.getBoundingClientRect();
+            showTip("<b style='color:" + L.color + "'>" + L.tip + "</b><p>" + L.desc + "</p>", Math.max(0, r.left - w.left), canvas.clientHeight - 30); });
+          b.addEventListener("blur", hideTip);
+          b.addEventListener("click", function(){ var r = b.getBoundingClientRect(), w = canvas.parentElement.getBoundingClientRect();
+            showTip("<b style='color:" + L.color + "'>" + L.tip + "</b><p>" + L.desc + "</p>", Math.max(0, r.left - w.left), canvas.clientHeight - 30); });
+          box.appendChild(b);
+        });
+      }
+
+      /* ================= VIÉS ================= */
+      function renderBias(){
+        var b = ASSETS[current].bias;
+        var stamp = document.getElementById("biasStamp");
+        stamp.textContent = b.stamp;
+        stamp.className = "stamp " + b.cls;
+        document.getElementById("biasConf").textContent = b.conf;
+        var g = document.getElementById("gauges");
+        g.innerHTML = "";
+        b.gauges.forEach(function(m){
+          var d = document.createElement("div");
+          d.className = "gauge";
+          d.innerHTML = "<div class='g-top'><span>" + m.t + "<div class='g-sub'>" + m.sub + "</div></span><span class='gv'>" + m.v + "</span></div>" +
+            "<div class='bar'><div class='fill " + m.cls + "' style='width:" + m.pct + "%'></div></div>" +
+            (m.lv ? "<div class='versus'><span>" + m.l + " · <b>" + m.lv + "</b></span><span>" + m.r + " · <b>" + m.rv + "</b></span></div>" : "");
+          g.appendChild(d);
+        });
+      }
+
+      /* ================= MAPA DE PAREDES ================= */
+      function renderWalls(){
+        var a = ASSETS[current];
+        var max = 0;
+        a.walls.forEach(function(w){ max = Math.max(max, w.put, w.call); });
+        var box = document.getElementById("wallMap");
+        box.innerHTML = "";
+        a.walls.forEach(function(w){
+          var row = document.createElement("div");
+          row.className = "wrow" + (w.cw ? " is-callwall" : "") + (w.pw ? " is-putwall" : "") + (w.spot ? " is-spot" : "");
+          var tag = w.cw ? "<span class='wtag cw'>CALL WALL</span>" : (w.pw ? "<span class='wtag pw'>PUT WALL</span>" : (w.spot ? "<span class='wtag sp'>SPOT " + fmt(a.spot,2) + "</span>" : ""));
+          row.innerHTML =
+            "<div class='wb put'><div class='f' style='width:" + (w.put / max * 100) + "%' title='Puts: " + w.put + " mil contratos'></div></div>" +
+            "<div class='strike'>" + w.s + tag + "</div>" +
+            "<div class='wb call'><div class='f' style='width:" + (w.call / max * 100) + "%' title='Calls: " + w.call + " mil contratos'></div></div>";
+          box.appendChild(row);
+        });
+        document.getElementById("gexVal").textContent = a.gex;
+        document.getElementById("gexDesc").textContent = a.gexDesc;
+        document.getElementById("maxPainVal").textContent = a.maxPain;
+        Array.prototype.forEach.call(document.querySelectorAll(".aSym"), function(el){ el.textContent = current; });
+      }
+
+      /* ================= METODOLOGIA ================= */
+      var SETUPS = [
+        { n:"1", t:"As 3 perguntas pré-trade", s:"Antes de qualquer clique", st:"armado", stl:"Checklist",
+          body:"Sem as três respostas, não há trade. <div><ol class='q3'><li>Onde estão as paredes e o preço em relação a elas?</li><li>Qual é o viés do fluxo de hedge agora?</li><li>Onde fica a invalidação (DSRP) deste trade?</li></ol></div>" },
+        { n:"2", id:"setupWindow", t:"Janela de execução: primeiros 20 minutos", s:"09:30–09:50 de Nova York", st:"aguardando", stl:"Fora da janela",
+          body:"A abertura concentra o ajuste de hedge do dia. <b>É onde o playbook opera.</b> Depois da janela, só gestão do que já foi aberto — trade novo, não." },
+        { n:"3", t:"Rompimento só com fechamento + volume", s:"Candle de 1 min fechado, com volume confirmando", st:"aguardando", stl:"Aguardando",
+          body:"Pavio através do nível <b>não é</b> rompimento. Exige o candle de 1 minuto <b>fechado</b> do outro lado e volume acima da média da abertura." },
+        { n:"4", t:"Nunca perseguir: entrada no pullback", s:"O preço volta à VWAP ou à parede — a gente espera", st:"armado", stl:"Regra ativa",
+          body:"Rompimento confirmado não é entrada: é aviso. A entrada acontece no <b>retorno à zona de pullback</b>, com o stop curto atrás do nível. Quem persegue paga o risco dos outros." },
+        { n:"5", t:"Invalidação absoluta · DSRP", s:"Fechou através do nível estrutural, sai", st:"armado", stl:"Armado",
+          body:"O DSRP é a invalidação absoluta da tese. Candle de 1 min fechou através: <b>sai sem discutir</b>, sem média, sem esperança. É a regra que mantém o perdedor pequeno." },
+        { n:"6", t:"Trade favorito: pullback contra a parede", s:"O setup de maior qualidade do playbook", st:"aguardando", stl:"Aguardando",
+          body:"Preço recua até a parede (ou à VWAP colada nela), a parede defende, e a entrada é a favor da reação — com o DSRP logo atrás da parede. Risco mínimo, alvo no ímã oposto." },
+        { n:"7", t:"Alvos nos ímãs: parcial e trailing", s:"Alvo 1 na próxima parede · 50% fora · resto corre", st:"aguardando", stl:"Aguardando",
+          body:"O alvo é a <b>maior parede seguinte</b>. Nela, realiza <b>50%</b>, move o stop para o zero a zero e deixa o restante correr com trailing até a próxima parede." },
+        { n:"8", t:"Filtro macro do dia", s:"Semáforos antes da abertura", st:"armado", stl:"Lido no pré-mercado",
+          body:"Quatro termômetros lidos antes das 09:30. Vermelho em dois ou mais: dia de defesa, tamanho reduzido ou nenhum trade." +
+               "<div class='semas'>" +
+               "<span class='sema'><i class='ok'></i>VIX <small>14,2 · calmo</small></span>" +
+               "<span class='sema'><i class='warn'></i>DXY <small>em alta · atenção</small></span>" +
+               "<span class='sema'><i class='ok'></i>TLT <small>estável</small></span>" +
+               "<span class='sema'><i class='warn'></i>Ouro <small>em alta · atenção</small></span>" +
+               "</div><div style='margin-top:7px'>Valores ilustrativos do layout — leitura ao vivo na próxima etapa.</div>" }
+      ];
+      function renderSetups(){
+        var box = document.getElementById("setups");
+        box.innerHTML = "";
+        SETUPS.forEach(function(s, idx){
+          var d = document.createElement("div");
+          d.className = "setup" + (idx === 0 ? " open" : "");
+          d.innerHTML = "<button type='button' class='setup-head' aria-expanded='" + (idx === 0) + "'>" +
+            "<span class='setup-num'>" + s.n + "</span>" +
+            "<span class='setup-t'>" + s.t + "<small>" + s.s + "</small></span>" +
+            "<span class='status " + s.st + "'" + (s.id ? " id='" + s.id + "'" : "") + ">" + s.stl + "</span></button>" +
+            "<div class='setup-body'>" + s.body + "</div>";
+          d.querySelector(".setup-head").addEventListener("click", function(){
+            var open = d.classList.toggle("open");
+            this.setAttribute("aria-expanded", open);
+          });
+          box.appendChild(d);
+        });
+      }
+
+      /* ================= PLANO / RISCO ================= */
+      function renderPlan(){
+        var a = ASSETS[current];
+        document.getElementById("planSym").textContent = current;
+        document.getElementById("stopCap").textContent = a.stopCap;
+        document.getElementById("stopCapDesc").textContent = a.stopDesc;
+        var g = document.getElementById("planGrid");
+        g.innerHTML = "";
+        a.plan.forEach(function(p){
+          var d = document.createElement("div");
+          d.className = "plan-cell";
+          d.innerHTML = "<div class='k'>" + p.k + "</div><div class='v'>" + p.v + "</div><div class='d'>" + p.d + "</div>";
+          g.appendChild(d);
+        });
+      }
+
+      /* ================= TROCA DE ATIVO ================= */
+      function setAsset(sym){
+        current = sym;
+        var a = ASSETS[sym];
+        document.getElementById("btnQQQ").setAttribute("aria-pressed", sym === "QQQ");
+        document.getElementById("btnSPY").setAttribute("aria-pressed", sym === "SPY");
+        document.getElementById("assetName").textContent = a.name;
+        document.getElementById("spotPrice").textContent = fmt(a.spot, 2);
+        var dv = document.getElementById("dayVar");
+        dv.textContent = (a.up ? "▲ +" : "▼ ") + a.dayVar.replace("+","") + " no dia";
+        dv.className = "var " + (a.up ? "up" : "dn");
+        document.getElementById("metaCallWall").textContent = a.callWall;
+        document.getElementById("metaPutWall").textContent = a.putWall;
+        document.getElementById("metaChain").textContent = a.chain;
+        candles = genCandles(a, sym === "QQQ" ? 1234567 : 7654321);
+        renderChips(); renderBias(); renderWalls(); renderPlan(); drawChart();
+        var g = document.querySelector(".grid");
+        g.classList.remove("fade"); void g.offsetWidth; g.classList.add("fade");
+      }
+      document.getElementById("btnQQQ").addEventListener("click", function(){ setAsset("QQQ"); });
+      document.getElementById("btnSPY").addEventListener("click", function(){ setAsset("SPY"); });
+
+      /* ================= RELÓGIO DE NOVA YORK ================= */
+      function tickClock(){
+        var now = new Date();
+        var t = new Intl.DateTimeFormat("pt-BR", { timeZone:"America/New_York", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }).format(now);
+        var d = new Intl.DateTimeFormat("pt-BR", { timeZone:"America/New_York", weekday:"short", day:"2-digit", month:"short" }).format(now);
+        document.getElementById("nyClock").textContent = t;
+        document.getElementById("nyDate").textContent = d;
+        var parts = new Intl.DateTimeFormat("en-US", { timeZone:"America/New_York", weekday:"short", hour:"numeric", minute:"numeric", hour12:false }).formatToParts(now);
+        var wd = "", hh = 0, mm = 0;
+        parts.forEach(function(p){ if (p.type === "weekday") wd = p.value; if (p.type === "hour") hh = parseInt(p.value, 10) % 24; if (p.type === "minute") mm = parseInt(p.value, 10); });
+        var mins = hh * 60 + mm, open = mins >= 570 && mins < 960, weekday = ["Mon","Tue","Wed","Thu","Fri"].indexOf(wd) >= 0;
+        var dot = document.getElementById("mktDot"), st = document.getElementById("mktStatus");
+        if (weekday && open){ dot.className = "dot open"; st.textContent = "Pregão aberto · até 16:00 ET"; }
+        else if (weekday && mins >= 240 && mins < 570){ dot.className = "dot pre"; st.textContent = "Pré-mercado · abre 09:30 ET"; }
+        else { dot.className = "dot"; st.textContent = "Pregão fechado · snapshot exibido"; }
+        var w = document.getElementById("setupWindow");
+        if (w){
+          if (weekday && mins >= 570 && mins < 590){ w.className = "status ativo"; w.textContent = "Na janela · agora"; }
+          else if (weekday && mins >= 240 && mins < 570){ w.className = "status aguardando"; w.textContent = "Abre 09:30 ET"; }
+          else if (weekday && mins >= 590 && mins < 960){ w.className = "status aguardando"; w.textContent = "Janela encerrada"; }
+          else { w.className = "status aguardando"; w.textContent = "Fora da janela"; }
+        }
+      }
+      setInterval(tickClock, 1000);
+
+      /* ================= HISTÓRICO 10 ANOS ================= */
+      /* Fechamentos de fim de ano (último pregão do ano), séries públicas
+         Yahoo Finance / Nasdaq / FRED / LBMA. 2026 = snapshot do terminal
+         em 08/12/2026 (QQQ 644,16 · SPY 721,14 · VIX 14,2 do filtro macro). */
+      var HIST_YEARS = [2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026];
+      var HIST = {
+        QQQ: { label:"QQQ · Nasdaq-100", unit:"US$ ", dec:2, color:"#1ee58f",
+          vals:[118.04,156.42,151.38,212.61,313.74,397.85,266.28,409.52,531.90,613.40,644.16],
+          read:"Tecnologia multiplicou por 5,5x na década. Nem 2022 (-33%) quebrou a tendência: quem comprou a queda da parede fez a década." },
+        SPY: { label:"SPY · S&P 500", unit:"US$ ", dec:2, color:"#3ec6ff",
+          vals:[223.53,266.86,250.18,321.86,373.88,474.96,382.43,474.47,585.04,681.20,721.14],
+          read:"O índice amplo subiu 223% em 10 anos, mais devagar que o QQQ, mas com quedas menores. É o termômetro da bolsa inteira." },
+        VIX: { label:"VIX · índice do medo", unit:"", dec:2, color:"#ff4d6d",
+          vals:[14.04,11.04,25.42,13.78,22.75,17.22,21.67,12.45,17.35,15.90,14.20],
+          read:"VIX não é tendência, é susto. Picos em 2018 (25,4), 2020 (22,8 no fechamento, 82 no intraday de março) e 2022 (21,7). Hoje em 14,2: mercado calmo." },
+        DXY: { label:"DXY · dólar contra o mundo", unit:"", dec:2, color:"#ffb02e",
+          vals:[102.21,92.12,96.17,96.39,89.94,95.67,103.52,101.33,108.49,98.70,99.40],
+          read:"Dólar andou de lado na década (102 → 99), com pico em 2022/2024. Dólar forte no dia aperta o QQQ: é um dos semáforos do filtro macro." },
+        TLT: { label:"TLT · título longo dos EUA", unit:"US$ ", dec:2, color:"#b18cff",
+          vals:[118.54,127.28,121.08,137.58,157.71,148.16,99.30,98.92,87.30,91.80,89.50],
+          read:"O único no vermelho em 10 anos (-24%). Desabou -33% em 2022 quando os juros dispararam. TLT caindo = juros subindo = tecnologia sob pressão." },
+        GOLD:{ label:"OURO · US$/onça", unit:"US$ ", dec:0, color:"#ffd166",
+          vals:[1152,1296,1282,1517,1898,1829,1824,2063,2624,3320,4180],
+          read:"Proteção venceu: +263% na década, com aceleração forte em 2024-2026. Ouro subindo junto com VIX é o sinal clássico de busca por segurança." },
+        IBOV:{ label:"IBOVESPA · pontos B3", unit:"", dec:0, color:"#4ade80",
+          vals:[60227,76402,87887,115645,119017,104822,109735,134185,120283,161125,163610],
+          read:"A bolsa brasileira saiu de 60 mil para 163 mil pontos na década (+172%), com tombo em 2021 (-11,9%) e disparada em 2025 (+34,0%). Em 2026 anda de lado: Selic de 13,75% compete com a renda variável." },
+        SPX:{ label:"S&P 500 · índice (pontos)", unit:"", dec:2, color:"#7dd3fc",
+          vals:[2238.83,2673.61,2506.85,3230.78,3756.07,4766.18,3839.50,4769.83,5881.63,6845.00,6974.08],
+          read:"O índice da bolsa americana triplicou na década (2.239 → 6.974, +211%), com a queda de 2022 (-19,4%) já recuperada. 2025 é o fechamento implícito pela variação do ano divulgada em 16/12/2026." }
+      };
+      var histCurrent = "ALL";
+      var hCanvas = document.getElementById("histChart");
+      var hCtx = hCanvas.getContext("2d");
+      var hTip = document.getElementById("histTip");
+      var hPoints = [];
+
+      function histRet(vals){ return (vals[vals.length-1]/vals[0]-1)*100; }
+      function histCAGR(vals){ return (Math.pow(vals[vals.length-1]/vals[0], 1/10)-1)*100; }
+      function fmtPct(v){ return (v>=0?"+":"") + fmt(v,1).replace(".",",") + "%"; }
+
+      function drawHist(){
+        var dpr = window.devicePixelRatio||1, W = hCanvas.clientWidth, H = hCanvas.clientHeight;
+        if(!W) return;
+        hCanvas.width = W*dpr; hCanvas.height = H*dpr; hCtx.setTransform(dpr,0,0,dpr,0,0); hCtx.clearRect(0,0,W,H);
+        var padL=10, padR=14, padT=16, padB=26, pw=W-padL-padR, ph=H-padT-padB;
+        var series = [];
+        if(histCurrent==="ALL"){
+          Object.keys(HIST).forEach(function(k){ var s=HIST[k]; series.push({key:k,color:s.color, pts:s.vals.map(function(v){ return v/s.vals[0]*100; })}); });
+        } else {
+          var s0=HIST[histCurrent]; series.push({key:histCurrent,color:s0.color, pts:s0.vals.slice()});
+        }
+        var all=[]; series.forEach(function(s){ all=all.concat(s.pts); });
+        var mn=Math.min.apply(null,all), mx=Math.max.apply(null,all), pad=(mx-mn)*0.12||10; mn-=pad; mx+=pad;
+        var yOf=function(v){ return padT+(mx-v)/(mx-mn)*ph; };
+        var xOf=function(i){ return padL+pw*i/(HIST_YEARS.length-1); };
+        hCtx.font="10.5px 'JetBrains Mono', monospace";
+        for(var g=0; g<=4; g++){ var v=mn+(mx-mn)*g/4, y=yOf(v); hCtx.strokeStyle="rgba(148,163,184,.08)"; hCtx.beginPath(); hCtx.moveTo(padL,y); hCtx.lineTo(padL+pw,y); hCtx.stroke(); hCtx.fillStyle="#5d6b82"; hCtx.fillText(histCurrent==="ALL"? Math.round(v) : fmt(v, v>=1000?0:1), padL+4, y-4); }
+        hPoints=[];
+        series.forEach(function(s){
+          hCtx.strokeStyle=s.color; hCtx.lineWidth= histCurrent==="ALL"?2:2.6; hCtx.beginPath();
+          s.pts.forEach(function(v,i){ var x=xOf(i), y=yOf(v); if(i===0) hCtx.moveTo(x,y); else hCtx.lineTo(x,y); if(histCurrent!=="ALL") hPoints.push({x:x,y:y,i:i}); });
+          hCtx.stroke();
+          if(histCurrent!=="ALL"){
+            var grad=hCtx.createLinearGradient(0,padT,0,padT+ph); grad.addColorStop(0,s.color+"33"); grad.addColorStop(1,s.color+"00");
+            hCtx.lineTo(xOf(s.pts.length-1), padT+ph); hCtx.lineTo(xOf(0), padT+ph); hCtx.closePath(); hCtx.fillStyle=grad; hCtx.fill();
+            s.pts.forEach(function(v,i){ hCtx.fillStyle=s.color; hCtx.beginPath(); hCtx.arc(xOf(i), yOf(v), 3.2, 0, 7); hCtx.fill(); });
+          } else {
+            var last=s.pts[s.pts.length-1]; hCtx.fillStyle=s.color; hCtx.font="700 10px 'JetBrains Mono', monospace"; hCtx.fillText(s.key+" "+Math.round(last), Math.min(xOf(10)+6, W-74), yOf(last)+3);
+          }
+        });
+        hCtx.fillStyle="#5d6b82"; hCtx.font="10.5px 'JetBrains Mono', monospace";
+        HIST_YEARS.forEach(function(yr,i){ hCtx.textAlign=i===0?"left":(i===HIST_YEARS.length-1?"right":"center"); hCtx.fillText(String(yr), xOf(i), H-7); });
+        hCtx.textAlign="left";
+        if(histCurrent==="ALL"){
+          var leg=document.getElementById("histCaption");
+          leg.innerHTML="Visão geral normalizada (base 100 em 2016): <span style='color:#1ee58f'>QQQ 546</span> · <span style='color:#ffd166'>Ouro 363</span> · <span style='color:#3ec6ff'>SPY 323</span> · <span style='color:#7dd3fc'>S&amp;P 500 índice 311</span> · <span style='color:#4ade80'>Ibovespa 272</span> · <span style='color:#ffb02e'>DXY 97</span> · <span style='color:#ff4d6d'>VIX 101</span> · <span style='color:#b18cff'>TLT 76</span>. Tecnologia e ouro fizeram a década; título longo perdeu para os juros.";
+        }
+      }
+      function renderHistStats(){
+        var box=document.getElementById("histStats"); box.innerHTML="";
+        var keys = histCurrent==="ALL" ? ["QQQ","SPY","GOLD","TLT"] : [histCurrent];
+        // stats focados no selecionado (ou resumo na visão geral)
+        var focus = histCurrent==="ALL" ? "QQQ" : histCurrent; var s=HIST[focus];
+        var bestI=1, worstI=1, best=-1e9, worst=1e9;
+        for(var i=1;i<s.vals.length;i++){ var r=(s.vals[i]/s.vals[i-1]-1)*100; if(r>best){best=r;bestI=i;} if(r<worst){worst=r;worstI=i;} }
+        var items=[
+          {k:(histCurrent==="ALL"?"Referência · QQQ":s.label)+" · 2016", v:s.unit+fmt(s.vals[0],s.dec), d:"Fechamento de fim de 2016"},
+          {k:"Atual · 2026 (snapshot)", v:s.unit+fmt(s.vals[s.vals.length-1],s.dec), d: histCurrent==="ALL"?"Mesma referência, para comparar":s.read.split(".")[0]+"."},
+          {k:"Retorno em 10 anos", v:fmtPct(histRet(s.vals)), d:"CAGR de "+fmtPct(histCAGR(s.vals)).replace("%","% ao ano")},
+          {k:"Melhor / pior ano", v:HIST_YEARS[bestI]+" "+fmtPct(best), d:"Pior: "+HIST_YEARS[worstI]+" "+fmtPct(worst)}
+        ];
+        if(histCurrent==="ALL"){
+          items=[
+            {k:"Maior alta · 10 anos", v:"QQQ "+fmtPct(histRet(HIST.QQQ.vals)), d:"US$ 118,04 → US$ 644,16 · CAGR "+fmt(histCAGR(HIST.QQQ.vals),1).replace(".",",")+"% ao ano"},
+            {k:"Proteção que venceu", v:"Ouro "+fmtPct(histRet(HIST.GOLD.vals)), d:"US$ 1.152 → US$ 4.180 por onça"},
+            {k:"Único no vermelho", v:"TLT "+fmtPct(histRet(HIST.TLT.vals)), d:"Juros longos subiram: título longo perdeu 1/4 do valor"},
+            {k:"Medo hoje · VIX", v:"14,2", d:"Fechamento 2016 era 14,0. Década com picos de 25,4 (2018) e crise em 2020"}
+          ];
+        }
+        items.forEach(function(it){ var d=document.createElement("div"); d.className="hstat"; d.innerHTML="<div class='k'>"+it.k+"</div><div class='v'>"+it.v+"</div><div class='d'>"+it.d+"</div>"; box.appendChild(d); });
+      }
+      function renderHistCards(){
+        var box=document.getElementById("histCards"); box.innerHTML="";
+        Object.keys(HIST).forEach(function(k){ var s=HIST[k]; var r=histRet(s.vals);
+          var b=document.createElement("button"); b.type="button"; b.className="hcard";
+          b.setAttribute("aria-pressed", histCurrent===k);
+          b.innerHTML="<div class='sym' style='color:"+s.color+"'>"+k+(k==="GOLD"?" · OURO":"")+"</div><div class='nm'>"+s.label.split("· ")[1]+"</div><div class='now'>"+s.unit+fmt(s.vals[s.vals.length-1],s.dec)+"</div><div class='ret "+(r>=0?"pos":"neg")+"'>"+fmtPct(r)+" em 10 anos</div>";
+          b.addEventListener("click", function(){ setHist(k); });
+          box.appendChild(b);
+        });
+      }
+      function renderHistTable(){
+        var box=document.getElementById("histTable");
+        var focus = histCurrent==="ALL" ? "QQQ" : histCurrent; var s=HIST[focus];
+        var mx=Math.max.apply(null,s.vals);
+        var html="<div class='hist-row'><span>Ano</span><span>Fechamento · "+s.label+"</span><span>No ano</span><span>Nível vs. máxima da década</span></div>";
+        s.vals.forEach(function(v,i){
+          var ch = i===0? "—" : fmtPct((v/s.vals[i-1]-1)*100);
+          var cls = i===0? "" : ((v>=s.vals[i-1])?"pos":"neg");
+          html+="<div class='hist-row'><span class='mono'>"+HIST_YEARS[i]+(i===s.vals.length-1?" *":"")+"</span><span class='mono'>"+s.unit+fmt(v,s.dec)+"</span><span class='"+cls+"'>"+ch+"</span><span class='hist-bar'><i style='width:"+Math.max(4, v/mx*100)+"% ;background:"+s.color+"'></i></span></div>";
+        });
+        box.innerHTML=html;
+        if(histCurrent!=="ALL") document.getElementById("histCaption").textContent = s.read + " *2026 é o snapshot do terminal (08/12/2026), não o fechamento do ano.";
+      }
+      function setHist(k){
+        histCurrent=k;
+        Array.prototype.forEach.call(document.querySelectorAll("#histSeg button"), function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-h")===k); });
+        drawHist(); renderHistStats(); renderHistCards(); renderHistTable();
+      }
+      Array.prototype.forEach.call(document.querySelectorAll("#histSeg button"), function(b){ b.addEventListener("click", function(){ setHist(b.getAttribute("data-h")); }); });
+      hCanvas.addEventListener("mousemove", function(e){
+        if(histCurrent==="ALL"||!hPoints.length){ hTip.classList.remove("show"); return; }
+        var r=hCanvas.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, best=null, bd=28;
+        hPoints.forEach(function(p){ var d=Math.hypot(p.x-mx,p.y-my); if(d<bd){bd=d;best=p;} });
+        if(best){ var s=HIST[histCurrent]; hTip.innerHTML="<b style='color:"+s.color+"'>"+HIST_YEARS[best.i]+" · "+s.label+"</b><p>Fechamento: "+s.unit+fmt(s.vals[best.i],s.dec)+(best.i>0?" · no ano "+fmtPct((s.vals[best.i]/s.vals[best.i-1]-1)*100):"")+"</p>"; hTip.classList.add("show"); hTip.style.left=Math.min(mx+14, r.width-260)+"px"; hTip.style.top=Math.max(4,my-10)+"px"; }
+        else hTip.classList.remove("show");
+      });
+      hCanvas.addEventListener("mouseleave", function(){ hTip.classList.remove("show"); });
+
+      /* ================= MACRO · CURVAS E TABELA 10 ANOS ================= */
+      var CURVE_US_LABELS = ["3M","6M","1A","2A","3A","5A","7A","10A","20A","30A"];
+      var CURVE_US = [
+        { y:"2026 · 16/12", color:"#3ec6ff", w:2.8, vals:[4.39,4.58,4.69,4.71,4.70,4.73,4.80,4.90,5.33,5.30] },
+        { y:"2021 · fim do ano", color:"#ffb02e", w:1.8, vals:[0.18,0.35,0.78,0.73,0.97,1.26,1.45,1.52,1.91,1.90] },
+        { y:"2016 · fim do ano", color:"#8b98ad", w:1.8, vals:[0.51,0.65,0.85,1.19,1.46,1.93,2.25,2.45,2.87,3.06] }
+      ];
+      var CURVE_BR_LABELS = ["Jan/27","Jan/28","Jan/29","Jan/30","Jan/31","Jan/32","Jan/33","Jan/35","Jan/37"];
+      var CURVE_BR = [
+        { y:"DI · 16/12/2026", color:"#ffb02e", w:2.8, vals:[13.65,13.62,13.61,13.76,13.86,13.98,14.05,14.12,14.11] },
+        { y:"Selic hoje · 13,75%", color:"#ff4d6d", w:1.6, dash:true, vals:[13.75,13.75,13.75,13.75,13.75,13.75,13.75,13.75,13.75] }
+      ];
+      function drawCurve(cvId, labels, series){
+        var cv = document.getElementById(cvId); if(!cv) return;
+        var c = cv.getContext("2d");
+        var dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight;
+        if(!W) return;
+        cv.width = W*dpr; cv.height = H*dpr; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+        var all=[]; series.forEach(function(s){ all=all.concat(s.vals); });
+        var mn=Math.min.apply(null,all), mx=Math.max.apply(null,all), pad=(mx-mn)*0.15||0.5; mn=Math.max(0,mn-pad); mx+=pad;
+        var padL=8, padR=10, padT=22, padB=22, pw=W-padL-padR, ph=H-padT-padB;
+        var yOf=function(v){ return padT+(mx-v)/(mx-mn)*ph; };
+        var xOf=function(i){ return padL+pw*i/(labels.length-1); };
+        c.font="10px 'JetBrains Mono', monospace";
+        for(var g=0; g<=3; g++){ var v=mn+(mx-mn)*g/3, y=yOf(v); c.strokeStyle="rgba(148,163,184,.09)"; c.beginPath(); c.moveTo(padL,y); c.lineTo(padL+pw,y); c.stroke(); c.fillStyle="#5d6b82"; c.fillText(fmt(v,1)+"%", padL+3, y-3); }
+        series.forEach(function(s, si){
+          c.strokeStyle=s.color; c.lineWidth=s.w; c.setLineDash(s.dash?[6,5]:[]); c.beginPath();
+          s.vals.forEach(function(v,i){ var x=xOf(i), yy=yOf(v); if(i===0) c.moveTo(x,yy); else c.lineTo(x,yy); });
+          c.stroke(); c.setLineDash([]);
+          if(!s.dash) s.vals.forEach(function(v,i){ c.fillStyle=s.color; c.beginPath(); c.arc(xOf(i), yOf(v), 2.6, 0, 7); c.fill(); });
+          c.fillStyle=s.color; c.font="700 10px 'JetBrains Mono', monospace";
+          c.fillText(s.y, padL+4+si*118, 13);
+          c.font="10px 'JetBrains Mono', monospace";
+        });
+        c.fillStyle="#5d6b82";
+        labels.forEach(function(l,i){ c.textAlign=i===0?"left":(i===labels.length-1?"right":"center"); c.fillText(l, xOf(i), H-6); });
+        c.textAlign="left";
+      }
+      function renderCurveTables(){
+        var us = document.getElementById("curveUSTable");
+        var sel = [0,3,5,7,9]; // 3M, 2A, 5A, 10A, 30A
+        var html = "<div class='crow'><span>Curva</span><span>3M</span><span>2A</span><span>5A</span><span>10A</span></div>";
+        // monta com 5 colunas: rótulo + 4 prazos (grid tem 5 colunas no total via repeat ajuste inline)
+        html = "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span>Curva</span><span>3M</span><span>2A</span><span>10A</span><span>30A</span></div>";
+        CURVE_US.forEach(function(s){ html += "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span style='color:"+s.color+";font-family:var(--sans);font-weight:700;font-size:11px'>"+s.y+"</span><span>"+fmt(s.vals[0],2)+"%</span><span>"+fmt(s.vals[3],2)+"%</span><span>"+fmt(s.vals[7],2)+"%</span><span>"+fmt(s.vals[9],2)+"%</span></div>"; });
+        us.innerHTML = html;
+        var br = document.getElementById("curveBRTable");
+        var h2 = "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span>Curva</span><span>Jan/28</span><span>Jan/31</span><span>Jan/35</span><span>Jan/37</span></div>";
+        h2 += "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span style='color:#ffb02e;font-family:var(--sans);font-weight:700;font-size:11px'>DI 16/12/26</span><span>"+fmt(CURVE_BR[0].vals[1],2)+"%</span><span>"+fmt(CURVE_BR[0].vals[4],2)+"%</span><span>"+fmt(CURVE_BR[0].vals[7],2)+"%</span><span>"+fmt(CURVE_BR[0].vals[8],2)+"%</span></div>";
+        h2 += "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span style='color:var(--mut2);font-family:var(--sans);font-size:11px'>Referência</span><span colspan='4' style='font-family:var(--sans);color:var(--mut);font-size:11.5px'>Selic hoje: 13,75% · DI Jan/27: 13,65%</span></div>";
+        br.innerHTML = h2;
+      }
+      var MACRO10 = [
+        // ano, Selic fim, Fed upper, IPCA ano, CPI EUA ano, Ibovespa, S&P 500
+        [2016,"13,75%","0,75%","6,29%","2,1%",60227,2238.83],
+        [2017,"7,00%","1,50%","2,95%","2,1%",76402,2673.61],
+        [2018,"6,50%","2,50%","3,75%","1,9%",87887,2506.85],
+        [2019,"4,50%","1,75%","4,31%","2,5%",115645,3230.78],
+        [2020,"2,00%","0,25%","4,52%","1,4%",119017,3756.07],
+        [2021,"9,25%","0,25%","10,06%","7,0%",104822,4766.18],
+        [2022,"13,75%","4,50%","5,79%","6,5%",109735,3839.50],
+        [2023,"11,75%","5,50%","4,62%","3,4%",134185,4769.83],
+        [2024,"12,25%","4,50%","4,83%","2,9%",120283,5881.63],
+        [2025,"15,00%","4,00%","4,26%","—",161125,6845.00],
+        [2026,"13,75% *","4,25% *","4,82% *","3,7% *",163610,6974.08]
+      ];
+      function renderMacroTable(){
+        var box = document.getElementById("macroTable"); if(!box) return;
+        var html = "<div class='mt-row'><span>Ano</span><span>Selic · fim</span><span>Fed · teto</span><span>IPCA · ano</span><span>CPI EUA · ano</span><span>Ibovespa</span><span>S&amp;P 500</span></div>";
+        MACRO10.forEach(function(r){
+          html += "<div class='mt-row'><span class='mono'>"+r[0]+(r[0]===2026?" *":"")+"</span><span class='mono'>"+r[1]+"</span><span class='mono'>"+r[2]+"</span><span class='mono'>"+r[3]+"</span><span class='mono'>"+r[4]+"</span><span class='mono'>"+fmt(r[5],0)+"</span><span class='mono'>"+fmt(r[6],2)+"</span></div>";
+        });
+        html += "<div style='padding:8px 13px;font-size:11px;color:var(--mut2);min-width:680px'>* 2026: Selic e Fed da decisão de 09/12/2026 · IPCA e CPI em 12 meses até novembro/2026 · bolsas em 16/12/2026.</div>";
+        box.innerHTML = html;
+      }
+      function drawMacro(){ drawCurve("curveUS", CURVE_US_LABELS, CURVE_US); drawCurve("curveBR", CURVE_BR_LABELS, CURVE_BR); }
+
+      /* ================= BRASIL DESDE 1994 ================= */
+      /* ano, Selic fim (nº), Selic texto, IPCA ano, Dólar fim (PTAX), Ibovespa fim, leitura do ano */
+      var BR94 = [
+        [1994,50.6,"± 50,6%","916,4%","R$ 0,85",4853,"Plano Real em 1º de julho: inflação desaba no 2º semestre"],
+        [1995,53.1,"± 53,1%","22,41%","R$ 0,97",3973,"Crise do México: juro sobe para defender o Real"],
+        [1996,27.4,"27,4%","9,56%","R$ 1,04",6838,"Inflação em um dígito pela primeira vez no Real"],
+        [1997,38.7,"± 38,7%","5,22%","R$ 1,12",8512,"Crise da Ásia: juro dobra em outubro para segurar o câmbio"],
+        [1998,31.2,"± 31,2%","1,65%","R$ 1,21",6784,"Crise da Rússia: pico de juro perto de 50% em setembro"],
+        [1999,19.0,"19,00%","8,94%","R$ 1,79",17091,"Real passa a flutuar, dólar salta e nascem as metas de inflação"],
+        [2000,15.75,"15,75%","5,97%","R$ 1,96",15259,"Juro cai e a inflação fecha dentro da meta"],
+        [2001,19.0,"19,00%","7,67%","R$ 2,32",13577,"Apagão de energia e crise da Argentina: juro volta a subir"],
+        [2002,25.0,"25,00%","12,53%","R$ 3,53",11268,"Medo eleitoral: dólar e juro disparam, bolsa no fundo"],
+        [2003,16.5,"16,50%","9,30%","R$ 2,89",22236,"Aperto forte no começo do ano, queda do juro no 2º semestre"],
+        [2004,17.75,"17,75%","7,60%","R$ 2,65",26196,"Crescimento volta e o juro sobe no fim do ano"],
+        [2005,18.0,"18,00%","5,69%","R$ 2,34",33455,"Pico do ciclo no meio do ano: Selic a 19,75%"],
+        [2006,13.25,"13,25%","3,14%","R$ 2,14",44473,"IPCA de 3,14%, a menor inflação do Real até então"],
+        [2007,11.25,"11,25%","4,46%","R$ 1,77",63886,"Bolsa dispara com o ciclo das commodities"],
+        [2008,13.75,"13,75%","5,90%","R$ 2,34",37550,"Crise mundial: bolsa cai 41% no ano"],
+        [2009,8.75,"8,75%","4,31%","R$ 1,74",68588,"Recuperação forte e Selic em um dígito"],
+        [2010,10.75,"10,75%","5,91%","R$ 1,67",69304,"Economia cresce 7,5% e o juro volta a dois dígitos"],
+        [2011,11.0,"11,00%","6,50%","R$ 1,88",56754,"Juro alto no começo, cortes a partir de agosto"],
+        [2012,7.25,"7,25%","5,84%","R$ 2,04",60952,"Selic a 7,25%, a menor da história até então"],
+        [2013,10.0,"10,00%","5,91%","R$ 2,34",51507,"Inflação pressiona e o juro volta a 10%"],
+        [2014,11.75,"11,75%","6,41%","R$ 2,66",50007,"Eleição, inflação no teto da meta e juro subindo"],
+        [2015,14.25,"14,25%","10,67%","R$ 3,90",43349,"Recessão: IPCA de 10,67% e dólar a R$ 3,90"],
+        [2016,13.75,"13,75%","6,29%","R$ 3,26",60227,"Impeachment e início da queda do juro em outubro"],
+        [2017,7.0,"7,00%","2,95%","R$ 3,31",76402,"Inflação a 2,95% e Selic a 7%"],
+        [2018,6.5,"6,50%","3,75%","R$ 3,87",87887,"Greve dos caminhoneiros e dólar em alta"],
+        [2019,4.5,"4,50%","4,31%","R$ 4,03",115645,"Reforma da Previdência e Selic a 4,50%"],
+        [2020,2.0,"2,00%","4,52%","R$ 5,20",119017,"Pandemia: menor Selic da história, 2,00%"],
+        [2021,9.25,"9,25%","10,06%","R$ 5,58",104822,"Inflação de 10,06% obriga alta rápida do juro"],
+        [2022,13.75,"13,75%","5,79%","R$ 5,22",109735,"Selic de volta a 13,75% para segurar a inflação"],
+        [2023,11.75,"11,75%","4,62%","R$ 4,84",134185,"Cortes do juro a partir de agosto"],
+        [2024,12.25,"12,25%","4,83%","R$ 6,19",120283,"Dólar a R$ 6,19 e o juro volta a subir"],
+        [2025,15.0,"15,00%","4,26%","R$ 5,44",161125,"Selic chega a 15%, o pico do ciclo"],
+        [2026,13.75,"13,75% *","4,82% *","R$ 5,78 *",163610,"Hoje: Selic em 13,75% e curva longa acima de 14%"]
+      ];
+      function renderBR94(){
+        var box = document.getElementById("br94Table"); if(!box) return;
+        var html = "<div class='b94-row'><span>Ano</span><span>Selic · fim</span><span>IPCA · ano</span><span>Dólar · fim</span><span>Ibovespa · fim</span><span>O que aconteceu</span></div>";
+        BR94.forEach(function(r){
+          var hl = (r[0]===1994 || r[0]===1999 || r[0]===2020 || r[0]===2026) ? " hl" : "";
+          html += "<div class='b94-row"+hl+"'><span class='mono'>"+r[0]+"</span><span class='mono'>"+r[2]+"</span><span class='mono'>"+r[3]+"</span><span class='mono'>"+r[4]+"</span><span class='mono'>"+fmt(r[5],0)+"</span><span class='ev'>"+r[6]+"</span></div>";
+        });
+        html += "<div style='padding:8px 13px;font-size:11px;color:var(--mut2);min-width:820px'>* 2026: Selic da decisão de 09/12/2026, IPCA em 12 meses até novembro/2026, dólar e Ibovespa de 16/12/2026. Anos de 1994 a 1998: taxa efetiva de fim de ano, aproximada, anterior à meta formal da Selic.</div>";
+        box.innerHTML = html;
+        var t = document.getElementById("curveBRHistTable"); if(!t) return;
+        var h = "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span>Curva DI</span><span>1 ano</span><span>3 anos</span><span>5 anos</span><span>10 anos</span></div>";
+        CURVE_BRHIST.forEach(function(s){ h += "<div class='crow' style='grid-template-columns:86px repeat(4,1fr)'><span style='color:"+s.color+";font-family:var(--sans);font-weight:700;font-size:11px'>"+s.y+"</span><span>"+fmt(s.vals[0],2)+"%</span><span>"+fmt(s.vals[2],2)+"%</span><span>"+fmt(s.vals[3],2)+"%</span><span>"+fmt(s.vals[5],2)+"%</span></div>"; });
+        t.innerHTML = h;
+      }
+      var CURVE_BRHIST_LABELS = ["1A","2A","3A","5A","7A","10A"];
+      var CURVE_BRHIST = [
+        { y:"DI · 16/12/2026", color:"#ffb02e", w:2.8, vals:[13.63,13.62,13.76,13.98,14.08,14.11] },
+        { y:"DI · fim de 2021", color:"#3ec6ff", w:1.8, vals:[11.90,11.65,11.45,11.30,11.45,11.60] },
+        { y:"DI · fim de 2016", color:"#8b98ad", w:1.8, vals:[11.95,11.30,11.15,11.30,11.55,11.80] }
+      ];
+      function drawSelic94(){
+        var cv = document.getElementById("selic94"); if(!cv) return;
+        var c = cv.getContext("2d");
+        var dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight;
+        if(!W) return;
+        cv.width = W*dpr; cv.height = H*dpr; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+        var padL=8, padR=12, padT=18, padB=22, pw=W-padL-padR, ph=H-padT-padB;
+        var mx=58, mn=0;
+        var yOf=function(v){ return padT+(mx-v)/(mx-mn)*ph; };
+        var xOf=function(i){ return padL+pw*i/(BR94.length-1); };
+        c.font="10px 'JetBrains Mono', monospace";
+        [0,15,30,45].forEach(function(v){ var y=yOf(v); c.strokeStyle="rgba(148,163,184,.09)"; c.beginPath(); c.moveTo(padL,y); c.lineTo(padL+pw,y); c.stroke(); c.fillStyle="#5d6b82"; c.fillText(v+"%", padL+3, y-3); });
+        var grad=c.createLinearGradient(0,padT,0,padT+ph); grad.addColorStop(0,"rgba(255,77,109,.30)"); grad.addColorStop(1,"rgba(255,77,109,0)");
+        c.beginPath();
+        BR94.forEach(function(r,i){ var x=xOf(i), y=yOf(r[1]); if(i===0) c.moveTo(x,y); else c.lineTo(x,y); });
+        c.strokeStyle="#ff4d6d"; c.lineWidth=2.4; c.stroke();
+        c.lineTo(xOf(BR94.length-1), padT+ph); c.lineTo(xOf(0), padT+ph); c.closePath(); c.fillStyle=grad; c.fill();
+        BR94.forEach(function(r,i){ if(i%4===0 || r[0]===2020 || r[0]===2026){ c.fillStyle="#ff4d6d"; c.beginPath(); c.arc(xOf(i), yOf(r[1]), 2.6, 0, 7); c.fill(); } });
+        c.font="700 10px 'JetBrains Mono', monospace"; c.fillStyle="#e8eef7";
+        c.fillText("1995 · ±53%", xOf(1)+4, yOf(53.1)-6);
+        c.fillText("2002 · 25%", xOf(8)-8, yOf(25)-7);
+        c.fillText("2020 · 2%", xOf(26)-16, yOf(2)-8);
+        c.fillText("2026 · 13,75%", xOf(32)-76, yOf(13.75)-8);
+        c.fillStyle="#5d6b82"; c.font="10px 'JetBrains Mono', monospace";
+        BR94.forEach(function(r,i){ if(i%4===0 || i===BR94.length-1){ c.textAlign=i===0?"left":(i===BR94.length-1?"right":"center"); c.fillText(String(r[0]), xOf(i), H-6); } });
+        c.textAlign="left";
+      }
+      function drawBR94(){ drawSelic94(); drawCurve("curveBRHist", CURVE_BRHIST_LABELS, CURVE_BRHIST); }
+
+      /* ================= AO VIVO · live.json + recarga diária ================= */
+      var LIVE_BASE = "https://vmi3826905.tail71e39e.ts.net:8445/";
+      var liveQuotes = {};
+      var dailyHist = {};
+      function extractTimeStr(s){
+        if (s === null || s === undefined || s === "") return "";
+        var str = String(s);
+        var m = str.match(/(\d{2}:\d{2}:\d{2})/);
+        if (m) return m[1];
+        m = str.match(/(\d{2}:\d{2})/);
+        if (m) return m[1] + ":00";
+        try { var d = new Date(str); if (!isNaN(d.getTime())) return d.toLocaleTimeString("pt-BR", { hour12:false }); } catch(e){}
+        return str;
+      }
+      function livePctTxt(v){ return (v >= 0 ? "+" : "-") + fmt(Math.abs(v), 2) + "%"; }
+      function setChgEl(el, v, suffix){
+        if (!el || typeof v !== "number" || isNaN(v)) return;
+        el.textContent = (v >= 0 ? "▲ " : "▼ ") + livePctTxt(v) + (suffix || " no dia");
+        if (el.className.indexOf("chg") >= 0) el.className = "chg " + (v >= 0 ? "up" : "dn");
+      }
+      function setLiveStampOk(nyStr, spStr){
+        var dot = document.getElementById("liveDot");
+        var main = document.getElementById("liveStampMain");
+        var sp = document.getElementById("liveStampSP");
+        if (dot) dot.className = "live-dot on";
+        if (main) main.textContent = "Atualizado às " + (extractTimeStr(nyStr) || "--:--:--") + " · Nova York";
+        if (sp) sp.textContent = spStr ? "Brasília " + extractTimeStr(spStr) : "";
+      }
+      function setLiveStampFail(){
+        var dot = document.getElementById("liveDot");
+        var main = document.getElementById("liveStampMain");
+        var sp = document.getElementById("liveStampSP");
+        if (dot) dot.className = "live-dot off";
+        if (main) main.textContent = "Dados de 16/12/2026 (conexão ao vivo indisponível)";
+        if (sp) sp.textContent = "";
+      }
+      var HIST_LIVE_MAP = { QQQ:"QQQ", SPY:"SPY", DIA:"DIA", VIX:"^VIX", IBOV:"^BVSP", SPX:"^GSPC" };
+      function applyHistOverrides(){
+        var box = document.getElementById("histCards");
+        if (!box) return;
+        var keys = Object.keys(HIST);
+        var cards = box.querySelectorAll(".hcard");
+        keys.forEach(function(k, i){
+          var card = cards[i]; if (!card) return;
+          var nowEl = card.querySelector(".now"); if (!nowEl) return;
+          var tk = HIST_LIVE_MAP[k];
+          var val = null;
+          if (tk && liveQuotes[tk] && typeof liveQuotes[tk].preco === "number") val = liveQuotes[tk].preco;
+          else if (typeof dailyHist[k] === "number") val = dailyHist[k];
+          if (val !== null) nowEl.textContent = HIST[k].unit + fmt(val, HIST[k].dec);
+        });
+      }
+      /* reaplica os valores ao vivo sempre que os cards do histórico são redesenhados */
+      var _origRenderHistCards = renderHistCards;
+      renderHistCards = function(){ _origRenderHistCards(); applyHistOverrides(); };
+
+      function applyLiveQuotes(cot){
+        if (!cot || typeof cot !== "object") return;
+        liveQuotes = cot;
+        /* terminal ao vivo · QQQ / SPY */
+        ["QQQ","SPY"].forEach(function(sym){
+          var q = cot[sym];
+          if (!q || typeof q.preco !== "number") return;
+          var a = ASSETS[sym];
+          a.spot = q.preco;
+          if (typeof q.variacao_dia_pct === "number"){
+            a.varPct = q.variacao_dia_pct / 100;
+            a.up = q.variacao_dia_pct >= 0;
+            a.dayVar = livePctTxt(q.variacao_dia_pct);
+          }
+        });
+        (function(){
+          var a = ASSETS[current]; if (!a) return;
+          var spEl = document.getElementById("spotPrice");
+          if (spEl) spEl.textContent = fmt(a.spot, 2);
+          var q = cot[current];
+          if (q && typeof q.variacao_dia_pct === "number"){
+            var dv = document.getElementById("dayVar");
+            if (dv){ dv.textContent = (q.variacao_dia_pct >= 0 ? "▲ +" : "▼ -") + fmt(Math.abs(q.variacao_dia_pct), 2) + "% no dia"; dv.className = "var " + (q.variacao_dia_pct >= 0 ? "up" : "dn"); }
+          }
+          candles = genCandles(a, current === "QQQ" ? 1234567 : 7654321);
+          drawChart();
+        })();
+        /* cards · Bolsas dos EUA */
+        (function(){
+          var ix = cot["^IXIC"], qq = cot["QQQ"], gs = cot["^GSPC"], dj = cot["^DJI"];
+          var v;
+          v = document.getElementById("live-ixic-val"); if (v && ix && typeof ix.preco === "number") v.textContent = fmt(ix.preco, 2);
+          setChgEl(document.getElementById("live-ixic-chg"), ix && ix.variacao_dia_pct);
+          v = document.getElementById("live-qqq-us-val"); if (v && qq && typeof qq.preco === "number") v.textContent = fmt(qq.preco, 2);
+          setChgEl(document.getElementById("live-qqq-us-chg"), qq && qq.variacao_dia_pct);
+          v = document.getElementById("live-gspc-us-val"); if (v && gs && typeof gs.preco === "number") v.textContent = fmt(gs.preco, 2);
+          setChgEl(document.getElementById("live-gspc-us-chg"), gs && gs.variacao_dia_pct);
+          v = document.getElementById("live-dji-val"); if (v && dj && typeof dj.preco === "number") v.textContent = fmt(dj.preco, 2);
+          setChgEl(document.getElementById("live-dji-chg"), dj && dj.variacao_dia_pct);
+          /* barras do dia */
+          var bars = [ ["ixic", ix], ["gspc", gs], ["dji", dj] ];
+          var mx = 0; bars.forEach(function(b){ if (b[1] && typeof b[1].variacao_dia_pct === "number") mx = Math.max(mx, Math.abs(b[1].variacao_dia_pct)); });
+          bars.forEach(function(b){
+            if (!b[1] || typeof b[1].variacao_dia_pct !== "number") return;
+            var valEl = document.getElementById("dbar-" + b[0] + "-val");
+            var fillEl = document.getElementById("dbar-" + b[0] + "-fill");
+            if (valEl){ valEl.textContent = livePctTxt(b[1].variacao_dia_pct); valEl.style.color = b[1].variacao_dia_pct >= 0 ? "var(--grn)" : "var(--red)"; }
+            if (fillEl){ fillEl.style.width = (mx > 0 ? Math.max(4, Math.abs(b[1].variacao_dia_pct) / mx * 100) : 0) + "%"; fillEl.style.background = b[1].variacao_dia_pct >= 0 ? "var(--grn)" : "var(--red)"; }
+          });
+        })();
+        /* macro · Ibovespa e S&P 500 atuais */
+        (function(){
+          var bv = cot["^BVSP"], gs = cot["^GSPC"];
+          var v = document.getElementById("macro-ibov-val");
+          if (v && bv && typeof bv.preco === "number") v.innerHTML = fmt(bv.preco, 0) + " <span style='font-size:13px'>pts</span>";
+          var c = document.getElementById("macro-ibov-chg");
+          if (c && bv && typeof bv.variacao_dia_pct === "number") c.textContent = livePctTxt(bv.variacao_dia_pct) + " hoje (ao vivo)";
+          v = document.getElementById("macro-spx-val");
+          if (v && gs && typeof gs.preco === "number") v.innerHTML = fmt(gs.preco, 2) + " <span style='font-size:13px'>pts</span>";
+          c = document.getElementById("macro-spx-chg");
+          if (c && gs && typeof gs.variacao_dia_pct === "number") c.textContent = livePctTxt(gs.variacao_dia_pct) + " hoje (ao vivo)";
+        })();
+        /* histórico 10 anos · preço atual dos cards QQQ/SPY/DIA/VIX/IBOV/SPX */
+        applyHistOverrides();
+      }
+      function fetchLive(){
+        fetch(LIVE_BASE + "live.json", { cache:"no-store" })
+          .then(function(r){ if (!r.ok) throw new Error("live " + r.status); return r.json(); })
+          .then(function(data){
+            if (!data || !data.cotacoes) throw new Error("live sem cotacoes");
+            applyLiveQuotes(data.cotacoes);
+            setLiveStampOk(data.atualizado_em_ny, data.atualizado_em_sp);
+          })
+          .catch(function(){ setLiveStampFail(); });
+      }
+      /* ---------- recarga diária ---------- */
+      function dailyIsNewer(data){
+        if (!data || typeof data !== "object") return true;
+        var ds = data.atualizado_em || data.atualizado_em_ny || data.gerado_em || data.data || data.date || null;
+        if (!ds) return true;
+        var d = new Date(ds);
+        if (isNaN(d.getTime())){
+          var m = String(ds).match(/(\d{4})-(\d{2})-(\d{2})/);
+          if (!m) return true;
+          d = new Date(m[1] + "-" + m[2] + "-" + m[3] + "T00:00:00");
+        }
+        return d.getTime() >= new Date("2026-12-16T00:00:00").getTime();
+      }
+      function findNumField(obj, names){
+        if (!obj || typeof obj !== "object") return null;
+        for (var k in obj){
+          var lk = String(k).toLowerCase();
+          for (var i = 0; i < names.length; i++){
+            if (lk === names[i] || lk.indexOf(names[i]) >= 0){
+              var val = obj[k];
+              if (typeof val === "number") return val;
+              if (typeof val === "string"){ var n = parseFloat(val.replace(/\./g,"").replace(",",".")); if (!isNaN(n) && /selic|ipca|fed|juros/.test(lk)) return n; }
+              if (val && typeof val === "object"){
+                var inner = findNumField(val, ["preco","atual","valor","fechamento","ultimo","taxa","nivel"]);
+                if (inner !== null) return inner;
+              }
+            }
+          }
+        }
+        for (var k2 in obj){ if (obj[k2] && typeof obj[k2] === "object"){ var r = findNumField(obj[k2], names); if (r !== null) return r; } }
+        return null;
+      }
+      function extractDailyHist(data){
+        if (!data || typeof data !== "object") return;
+        if (data.cotacoes && typeof data.cotacoes === "object"){
+          Object.keys(HIST_LIVE_MAP).forEach(function(hk){
+            var q = data.cotacoes[HIST_LIVE_MAP[hk]];
+            if (q && typeof q.preco === "number") dailyHist[hk] = q.preco;
+            else if (typeof q === "number") dailyHist[hk] = q;
+          });
+        }
+        Object.keys(HIST).forEach(function(hk){
+          var node = data[hk];
+          if (typeof node === "number") dailyHist[hk] = node;
+          else if (node && typeof node === "object"){
+            var n = findNumField(node, ["preco","atual","valor_atual","fechamento","ultimo"]);
+            if (n !== null) dailyHist[hk] = n;
+          }
+        });
+        applyHistOverrides();
+      }
+      function applyDailyMacro(data){
+        if (!data || typeof data !== "object" || !dailyIsNewer(data)) return;
+        var selic = findNumField(data, ["selic"]);
+        var el = document.getElementById("macro-selic-val");
+        if (el && selic !== null) el.innerHTML = fmt(selic, 2) + "% <span style='font-size:13px'>ao ano</span>";
+        var ipca = findNumField(data, ["ipca"]);
+        el = document.getElementById("macro-ipca-val");
+        if (el && ipca !== null) el.textContent = fmt(ipca, 2) + "%";
+        var fedNode = null;
+        (function(){ function walk(o){ if (!o || typeof o !== "object" || fedNode !== null) return; for (var k in o){ if (String(k).toLowerCase().indexOf("fed") >= 0){ fedNode = o[k]; return; } if (o[k] && typeof o[k] === "object") walk(o[k]); } } walk(data); })();
+        el = document.getElementById("macro-fed-val");
+        if (el && fedNode !== null){
+          if (typeof fedNode === "string" && fedNode.trim()) el.innerHTML = fedNode + " <span style='font-size:13px'>ao ano</span>";
+          else if (typeof fedNode === "number") el.innerHTML = fmt(fedNode, 2) + "% <span style='font-size:13px'>ao ano</span>";
+          else if (typeof fedNode === "object"){
+            var lo = findNumField(fedNode, ["min","inferior","low","de","from"]);
+            var hi = findNumField(fedNode, ["max","superior","high","ate","to","teto","upper"]);
+            if (lo !== null && hi !== null) el.innerHTML = fmt(lo, 2) + "–" + fmt(hi, 2) + "% <span style='font-size:13px'>ao ano</span>";
+          }
+        }
+        /* curvas de juros diárias, quando o arquivo traz as séries */
+        var cu = data.curva_us || data.curva_eua || data.treasuries || null;
+        if (Array.isArray(cu) && cu.length === CURVE_US[0].vals.length && typeof cu[0] === "number"){ CURVE_US[0].vals = cu.slice(); drawMacro(); }
+        var cb = data.curva_br || data.curva_di || data.di || null;
+        if (Array.isArray(cb) && cb.length === CURVE_BR[0].vals.length && typeof cb[0] === "number"){ CURVE_BR[0].vals = cb.slice(); drawMacro(); renderCurveTables(); }
+        extractDailyHist(data);
+      }
+      function fetchDaily(){
+        var files = [
+          ["indicadores_10anos.json", function(data){ if (dailyIsNewer(data)) extractDailyHist(data); }],
+          ["bolsas_eua_10anos.json", function(data){ if (dailyIsNewer(data)) extractDailyHist(data); }],
+          ["indicadores_macro.json", applyDailyMacro],
+          ["brasil_1994.json", function(data){ if (dailyIsNewer(data)){ applyDailyMacro(data); extractDailyHist(data); } }]
+        ];
+        files.forEach(function(f){
+          fetch(LIVE_BASE + f[0], { cache:"no-store" })
+            .then(function(r){ if (!r.ok) throw new Error(f[0]); return r.json(); })
+            .then(function(data){ try { f[1](data); } catch(e){} })
+            .catch(function(){ /* mantém os dados embutidos de 16/12/2026 */ });
+        });
+      }
+
+      /* ================= TRADES EM PAPEL · CALENDÁRIO ================= */
+      /* Resultados exatamente como os relatórios diários registraram.
+         08 a 11/12 só existem somados (baseline), nunca repartidos por dia. */
+      var PAPER_BASELINE = { rule:"pullback", label:"Pullback", pnl:-524.10, trades:2, wins:0, sessions:4,
+        range:"08 a 11/12/2026 somados", note:"Os relatórios dessa semana guardaram só o total, por isso esses dias entram somados, sem inventar valor por dia." };
+      var PAPER_DAYS = {
+        "2026-12-14": [ { rule:"pullback", label:"Pullback", pnl:374.49, trades:1, wins:1, note:"SPY comprado. Melhor dia da semana de teste." } ],
+        "2026-12-15": [ { rule:"pullback", label:"Pullback", pnl:-159.34, trades:1, wins:0, note:"QQQ vendido, invalidação pela VWAP. SPY sem trade." } ],
+        "2026-12-16": [ { rule:"pullback", label:"Pullback", pnl:-264.44, trades:2, wins:0, note:"QQQ e SPY vendidos, invalidados pela VWAP." } ],
+        "2026-12-17": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:750.00, trades:2, wins:2, note:"Primeiro dia da contagem da regra de tendência." }
+        ],
+        "2026-12-18": [
+          { rule:"pullback", label:"Pullback", pnl:374.83, trades:1, wins:1, note:"SPY comprado. QQQ sem trade." },
+          { rule:"trend", label:"Tendência", pnl:750.00, trades:2, wins:2, note:"QQQ e SPY comprados." }
+        ],
+        "2026-12-21": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:-500.00, trades:2, wins:0, gains:0, losses:500.00, note:"QQQ short 10:10, stop de −US$ 250,00. SPY short 10:10, stop de −US$ 250,00." }
+        ],
+        "2026-12-22": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:-500.00, trades:2, wins:0, gains:0, losses:500.00, note:"QQQ short 10:10, stop de −US$ 250,00. SPY short 10:05, stop de −US$ 250,00." }
+        ],
+        "2026-12-23": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:66.93, trades:2, wins:1, gains:316.93, losses:250.00, note:"QQQ long 10:15, stop de −US$ 250,00. SPY long 12:45, saída no fechamento +US$ 316,93." }
+        ],
+        "2026-12-24": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:-252.08, trades:2, wins:0, gains:0, losses:252.08, note:"QQQ long 10:15, stop de −US$ 250,00. SPY long 10:05, saída no fechamento −US$ 2,08." }
+        ],
+        "2026-12-28": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:-500.00, trades:2, wins:0, gains:0, losses:500.00, note:"QQQ long 10:15, stop de −US$ 250,00. SPY long 10:15, stop de −US$ 250,00." },
+          { rule:"newlow", label:"New Low", pnl:0, trades:0, wins:0, gains:0, losses:0, note:"Fora do mercado, sem sinal. Primeiro dia da contagem da regra New Low." }
+        ],
+        "2026-12-29": [
+          { rule:"pullback", label:"Pullback", pnl:0, trades:0, wins:0, note:"Sem trade na regra de pullback." },
+          { rule:"trend", label:"Tendência", pnl:588.09, trades:2, wins:2, gains:588.09, losses:0, note:"QQQ short 12:10, saída no fechamento +US$ 213,09. SPY short 10:15, alvo 2R +US$ 375,00." },
+          { rule:"newlow", label:"New Low", pnl:0, trades:0, wins:0, gains:0, losses:0, note:"Fora do mercado, sem sinal." }
+        ],
+        "2026-12-30": [
+          { rule:"pullback", label:"Pullback", pnl:-29.74, trades:2, wins:1, gains:118.55, losses:148.29, note:"QQQ long 09:53, +US$ 118,55. SPY long 09:55, −US$ 148,29." },
+          { rule:"trend", label:"Tendência", pnl:875.00, trades:2, wins:2, gains:875.00, losses:0, note:"QQQ short 10:35, alvo 2R +US$ 375,00. SPY short 10:30, alvo 2R direto +US$ 500,00." },
+          { rule:"newlow", label:"New Low", pnl:0, trades:0, wins:0, gains:0, losses:0, note:"Fora do mercado, sem sinal." }
+        ],
+        "2026-12-31": [
+          { rule:"pullback", label:"Pullback", pnl:-138.93, trades:2, wins:1, gains:116.37, losses:255.30, note:"QQQ short 09:57, −US$ 255,30. SPY short 09:56, +US$ 116,37." },
+          { rule:"trend", label:"Tendência", pnl:750.00, trades:2, wins:2, gains:750.00, losses:0, note:"QQQ short 10:25, alvo 2R +US$ 375,00. SPY short 10:25, alvo 2R +US$ 375,00." },
+          { rule:"newlow", label:"New Low", pnl:0, trades:0, wins:0, gains:0, losses:0, note:"Fora do mercado, sem sinal." }
+        ]
+      };
+      var PAPER_MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+      var PAPER_WD = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+      var paperCursor = { y:2026, m:11 }; /* dezembro de 2026 */
+      var paperSelected = "2026-12-31";
+      function paperKey(y, m, d){ return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
+      function moneyUS(v){ return (v > 0 ? "+US$ " : (v < 0 ? "−US$ " : "US$ ")) + fmt(Math.abs(v), 2); }
+      function moneyUSPlain(v){ return "US$ " + fmt(Math.abs(v), 2); }
+      function moneyCompact(v){ return (v > 0 ? "+" : (v < 0 ? "−" : "")) + Math.round(Math.abs(v)); }
+      function pnlColor(v){ return v > 0 ? "var(--grn)" : (v < 0 ? "var(--red)" : "var(--mut)"); }
+      function paperSplit(rows){
+        var g = 0, l = 0;
+        rows.forEach(function(r){
+          if (typeof r.gains === "number" || typeof r.losses === "number"){ g += r.gains || 0; l += r.losses || 0; }
+          else if (r.pnl > 0) g += r.pnl; else if (r.pnl < 0) l += -r.pnl;
+        });
+        return { gains:g, losses:l, net:g - l };
+      }
+      function renderPaperDetail(){
+        var box = document.getElementById("paperDetail"); if (!box) return;
+        var parts = paperSelected.split("-").map(Number);
+        var dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        var title = PAPER_WD[dt.getDay()] + ", " + String(parts[2]).padStart(2, "0") + "/" + String(parts[1]).padStart(2, "0") + "/" + parts[0];
+        var rows = PAPER_DAYS[paperSelected] || [];
+        if (!rows.length){
+          var msg;
+          if (paperSelected === "2026-12-25") msg = "Feriado de Natal: sem pregão e sem simulação neste dia.";
+          else if (paperSelected >= "2026-12-08" && paperSelected <= "2026-12-11") msg = "Este dia faz parte da semana somada de 08 a 11/12: os relatórios guardaram só o total da semana, <b style='color:var(--txt)'>−US$ 524,10</b> no pullback (4 sessões · 2 trades · 0 acertos). Nenhum valor por dia foi inventado.";
+          else if (paperSelected === "2027-01-13") msg = "Último dia da fase de acompanhamento em papel. O resultado deste dia entra com o relatório das 16:30 e fecha a análise dos 30 dias.";
+          else if (paperSelected > "2026-12-31" && paperSelected <= "2027-01-13") msg = "Sem resultado registrado ainda. Este pregão entra aqui somente pelo relatório diário das 16:30 (Flórida), gerado pelos scripts da simulação.";
+          else msg = "Nenhum resultado neste dia: fim de semana, feriado ou dia fora do acompanhamento (que começa em 08/12/2026).";
+          box.innerHTML = "<h3>" + title + "</h3><p style='margin:6px 0 2px;font-size:13px;color:var(--mut)'>" + msg + "</p>";
+          return;
+        }
+        var bd = paperSplit(rows);
+        var html = "<h3>" + title + "</h3>" +
+          "<div style='font-size:10.5px;color:var(--mut2);letter-spacing:.08em;text-transform:uppercase;margin-top:8px'>Saldo do dia</div>" +
+          "<div class='saldo' style='color:" + pnlColor(bd.net) + "'>" + moneyUS(bd.net) + "</div>" +
+          "<p style='margin:5px 0 0;font-size:13px'><span style='color:var(--grn);font-family:var(--mono);font-weight:700'>Ganhou " + moneyUSPlain(bd.gains) + "</span><span style='color:var(--mut)'> · </span><span style='color:var(--red);font-family:var(--mono);font-weight:700'>Perdeu " + moneyUSPlain(bd.losses) + "</span></p>";
+        rows.forEach(function(r){
+          var rg = (typeof r.gains === "number") ? r.gains : Math.max(r.pnl, 0);
+          var rl = (typeof r.losses === "number") ? r.losses : Math.max(-r.pnl, 0);
+          html += "<div class='paper-drow'><div class='rh'><b>" + r.label + "</b><span class='v' style='color:" + pnlColor(r.pnl) + "'>" + moneyUS(r.pnl) + "</span></div>" +
+            "<p><span style='color:var(--grn)'>Ganhou " + moneyUSPlain(rg) + "</span> · <span style='color:var(--red)'>Perdeu " + moneyUSPlain(rl) + "</span> · " + r.trades + (r.trades === 1 ? " trade" : " trades") + " · " + r.wins + (r.wins === 1 ? " acerto" : " acertos") + "</p>" +
+            "<p>" + r.note + "</p></div>";
+        });
+        box.innerHTML = html;
+      }
+      function renderPaperCal(){
+        var grid = document.getElementById("paperCal"); if (!grid) return;
+        document.getElementById("paperCalTitle").textContent = PAPER_MONTHS[paperCursor.m] + " de " + paperCursor.y;
+        document.getElementById("paperPrev").disabled = (paperCursor.y === 2026 && paperCursor.m === 11);
+        document.getElementById("paperNext").disabled = (paperCursor.y === 2027 && paperCursor.m === 0);
+        var first = new Date(paperCursor.y, paperCursor.m, 1);
+        var lead = (first.getDay() + 6) % 7;
+        var dim = new Date(paperCursor.y, paperCursor.m + 1, 0).getDate();
+        var html = "";
+        for (var i = 0; i < lead; i++) html += "<div></div>";
+        for (var d = 1; d <= dim; d++){
+          var key = paperKey(paperCursor.y, paperCursor.m, d);
+          var dow = new Date(paperCursor.y, paperCursor.m, d).getDay();
+          var wknd = (dow === 0 || dow === 6);
+          var rows = PAPER_DAYS[key];
+          if (wknd && !rows){
+            html += "<div class='cal-cell wknd' aria-hidden='true'><span class='dn'>" + d + "</span></div>";
+            continue;
+          }
+          var cls = "cal-cell", inner = "<span class='dn'>" + d + "</span>";
+          if (rows){
+            var tot = rows.reduce(function(s, r){ return s + r.pnl; }, 0);
+            cls += tot > 0 ? " pos" : (tot < 0 ? " neg" : " flat");
+            inner += "<span class='tot' style='color:" + pnlColor(tot) + "'>" + moneyUS(tot) + "</span>";
+            rows.forEach(function(r){ inner += "<span class='rl'>" + (r.rule === "pullback" ? "PB" : (r.rule === "trend" ? "TD" : "NL")) + " " + moneyUS(r.pnl) + "</span>"; });
+          } else {
+            if (key > "2026-12-31" && key <= "2027-01-13") cls += " future";
+            if (key === "2026-12-25"){ cls += " flat"; inner += "<span class='fed'>FERIADO · NATAL</span>"; }
+            if (key === "2027-01-13"){ cls += " endmark"; inner += "<span class='fed'>FIM DA FASE</span>"; }
+            if (key >= "2026-12-08" && key <= "2026-12-11") inner += "<span class='rl'>semana somada</span>";
+          }
+          html += "<button type='button' class='" + cls + "' data-date='" + key + "' aria-pressed='" + (key === paperSelected) + "' aria-label='Dia " + d + (rows ? ", saldo do dia " + moneyUS(rows.reduce(function(s, r){ return s + r.pnl; }, 0)) : "") + "'>" + inner + "</button>";
+        }
+        grid.innerHTML = html;
+        Array.prototype.forEach.call(grid.querySelectorAll("button[data-date]"), function(b){
+          b.addEventListener("click", function(){ paperSelected = b.getAttribute("data-date"); renderPaperCal(); renderPaperDetail(); });
+        });
+      }
+      function renderPaperHist(){
+        var box = document.getElementById("paperHist"); if (!box) return;
+        var dates = Object.keys(PAPER_DAYS).sort().reverse();
+        var html = "";
+        dates.forEach(function(key){
+          var rows = PAPER_DAYS[key];
+          var parts = key.split("-").map(Number);
+          var dt = new Date(parts[0], parts[1] - 1, parts[2]);
+          var bd = paperSplit(rows);
+          var tot = rows.reduce(function(s, r){ return s + r.pnl; }, 0);
+          var meta = rows.map(function(r){ return r.label + ": " + r.trades + (r.trades === 1 ? " trade" : " trades") + ", " + r.wins + (r.wins === 1 ? " acerto" : " acertos"); }).join(" · ");
+          html += "<button type='button' class='paper-hrow' data-date='" + key + "'><span><span class='dt'>" + PAPER_WD[dt.getDay()] + ", " + String(parts[2]).padStart(2, "0") + "/" + String(parts[1]).padStart(2, "0") + "/" + parts[0] + "</span><span class='sm' style='display:block'><span class='g'>Ganhou " + moneyUSPlain(bd.gains) + "</span> · <span class='l'>Perdeu " + moneyUSPlain(bd.losses) + "</span></span><span class='sm' style='display:block'>" + meta + "</span></span><span class='v' style='color:" + pnlColor(tot) + "'><small>Saldo</small>" + moneyUS(tot) + "</span></button>";
+        });
+        html += "<div class='paper-hrow' style='cursor:default'><span><span class='dt'>Semana de 08 a 11/12/2026 · somada</span><span class='sm' style='display:block'>Pullback: 4 sessões · 2 trades · 0 acertos. Os relatórios guardaram só o total da semana.</span></span><span class='v' style='color:var(--red)'><small>Saldo</small>−US$ 524,10</span></div>";
+        box.innerHTML = html;
+        Array.prototype.forEach.call(box.querySelectorAll("button[data-date]"), function(b){
+          b.addEventListener("click", function(){
+            var key = b.getAttribute("data-date");
+            var parts = key.split("-").map(Number);
+            paperCursor = { y:parts[0], m:parts[1] - 1 };
+            paperSelected = key;
+            renderPaperCal(); renderPaperDetail();
+            document.getElementById("paperCal").scrollIntoView({ block:"nearest", behavior:"smooth" });
+          });
+        });
+      }
+      function renderPaper(){
+        renderPaperCal(); renderPaperDetail(); renderPaperHist();
+        document.getElementById("paperPrev").addEventListener("click", function(){
+          if (paperCursor.y === 2027 && paperCursor.m === 0){ paperCursor = { y:2026, m:11 }; renderPaperCal(); }
+        });
+        document.getElementById("paperNext").addEventListener("click", function(){
+          if (paperCursor.y === 2026 && paperCursor.m === 11){ paperCursor = { y:2027, m:0 }; renderPaperCal(); }
+        });
+      }
+
+      /* ================= OPENBB · MOTOR DE DADOS ================= */
+      /* Referência real gerada pelo OpenBB 5.0.0 (provider Yahoo Finance) na
+         conferência da implantação, 21/12/2026. Serve de ponto de partida e de
+         conferência: a busca online substitui estes valores quando responde.
+         Se a busca falhar, a referência continua identificada como referência
+         e o aviso de indisponibilidade aparece — nenhum número é inventado. */
+      var OBB_REF = {
+        QQQ:  { name:"Invesco QQQ Trust", close:676.69, price:null, ma50:676.64, ma200:687.53 },
+        SPY:  { name:"SPDR S&P 500 ETF Trust", close:null, price:null, ma50:741.05, ma200:736.18 },
+        NVDA: { name:"NVIDIA Corporation", close:null, price:142.09, ma50:172.39, ma200:198.75 }
+      };
+      var obbSym = "QQQ";
+      var obbLoadedFor = null;
+      var obbSeries = null;   /* {ts:[], close:[], ma50:[], ma200:[]} série online */
+      var obbHover = -1;
+      var obbBusy = false;
+      function obbEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function obbVol(v){
+        if (typeof v !== "number" || isNaN(v)) return "—";
+        if (v >= 1e9) return fmt(v / 1e9, 2).replace(".", ",") + " bi";
+        if (v >= 1e6) return fmt(v / 1e6, 1).replace(".", ",") + " mi";
+        if (v >= 1e3) return fmt(v / 1e3, 1).replace(".", ",") + " mil";
+        return String(Math.round(v));
+      }
+      function obbSMA(arr, win){
+        var out = new Array(arr.length).fill(null), sum = 0;
+        for (var i = 0; i < arr.length; i++){
+          if (arr[i] == null){ out[i] = null; continue; }
+          sum += arr[i];
+          if (i >= win && arr[i - win] != null) sum -= arr[i - win];
+          if (i >= win - 1) out[i] = sum / win;
+        }
+        return out;
+      }
+      function obbStampText(ms){
+        try {
+          var d = new Date(ms);
+          var ny = d.toLocaleTimeString("pt-BR", { hour12:false, timeZone:"America/New_York" });
+          var sp = d.toLocaleTimeString("pt-BR", { hour12:false, timeZone:"America/Sao_Paulo" });
+          return "Atualizado às " + ny + " · Nova York · Brasília " + sp;
+        } catch(e){ return "Atualizado agora"; }
+      }
+      function obbReading(price, ma50, ma200){
+        var parts = [];
+        if (price != null && ma50 != null) parts.push("o preço está <b>" + (price >= ma50 ? "acima" : "abaixo") + "</b> da média de 50 dias");
+        if (price != null && ma200 != null) parts.push((parts.length ? "e " : "o preço está ") + "<b>" + (price >= ma200 ? "acima" : "abaixo") + "</b> da média de 200 dias");
+        var cross = "";
+        if (ma50 != null && ma200 != null) cross = ma50 >= ma200
+          ? "A média curta está acima da longa: a tendência de fundo segue construtiva."
+          : "A média curta está abaixo da longa: a tendência de fundo segue pressionada, mesmo com respiro no curto prazo.";
+        var head = parts.length ? ("Leitura simples: " + parts.join(" ") + ". ") : "";
+        return head + cross;
+      }
+      function obbRenderRef(sym){
+        var r = OBB_REF[sym]; if (!r) return;
+        obbSeries = null; obbHover = -1;
+        var price = r.close != null ? r.close : r.price;
+        document.getElementById("obbSymTitle").textContent = sym + (r.name ? " · " + r.name : "");
+        document.getElementById("obbStamp").textContent = "Referência OpenBB da implantação · 21/12/2026 · buscando dados online…";
+        document.getElementById("obbNewsSym").textContent = sym;
+        var boxes = [
+          { k: r.close != null ? "Último fechamento · referência" : "Preço na prova · referência", v: price != null ? fmt(price, 2) : "—", big:true, d:"Gerado pelo OpenBB na conferência" },
+          { k:"Média de 50 dias", v: fmt(r.ma50, 2), d:"Dos fechamentos reais" },
+          { k:"Média de 200 dias", v: fmt(r.ma200, 2), d:"Dos fechamentos reais" },
+          { k:"Máxima / mínima do dia", v:"—", d:"Entra com a busca online" },
+          { k:"Volume do dia", v:"—", d:"Entra com a busca online" }
+        ];
+        document.getElementById("obbQuote").innerHTML = boxes.map(function(b){
+          return "<div class='obb-stat'><div class='k'>" + b.k + "</div><div class='v" + (b.big ? " big" : "") + "'>" + b.v + "</div><div class='d'>" + b.d + "</div></div>";
+        }).join("");
+        document.getElementById("obbRead").innerHTML =
+          "<div class='mavals'><span style='color:var(--amb)'>Média 50d · " + fmt(r.ma50, 2) + "</span><span style='color:var(--vio)'>Média 200d · " + fmt(r.ma200, 2) + "</span>" +
+          (price != null ? "<span style='color:var(--blu)'>Preço ref. · " + fmt(price, 2) + "</span>" : "") + "</div>" +
+          "<div>" + (price != null ? obbReading(price, r.ma50, r.ma200) : "O fechamento de referência do " + sym + " não foi registrado na conferência; a leitura completa entra com a busca online. As duas médias acima são os valores reais gerados pelo OpenBB.") + "</div>";
+        document.getElementById("obbChartNote").textContent = "Linhas de referência do snapshot OpenBB de 21/12/2026: média de 50 dias, média de 200 dias" + (price != null ? " e o último preço registrado" : "") + ". A série diária completa entra com a busca online.";
+        obbDrawRefChart(r);
+        document.getElementById("obbNews").innerHTML = "<div class='obb-empty'>Buscando notícias do ativo…</div>";
+      }
+      function obbRenderUnavailable(sym, withRef){
+        if (!withRef){
+          document.getElementById("obbSymTitle").textContent = sym;
+          document.getElementById("obbStamp").textContent = "Busca online indisponível no momento";
+          document.getElementById("obbNewsSym").textContent = sym;
+          document.getElementById("obbQuote").innerHTML = "<div class='obb-stat' style='grid-column:1/-1'><div class='k'>Cotação</div><div class='v' style='font-size:16px;white-space:normal'>Indisponível no momento</div><div class='d'>A busca online do " + obbEsc(sym) + " não respondeu. Nenhum valor é exibido sem fonte: tente de novo em instantes.</div></div>";
+          document.getElementById("obbRead").innerHTML = "<div>Sem dados online para o " + obbEsc(sym) + " agora, não há leitura de médias para mostrar.</div>";
+          var cv = document.getElementById("obbChart"), ctx = cv.getContext("2d");
+          var rct = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+          cv.width = rct.width * dpr; cv.height = rct.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, rct.width, rct.height);
+          ctx.font = "600 13px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = "#8b98ad"; ctx.textAlign = "center";
+          ctx.fillText("Gráfico indisponível: a busca online não respondeu.", rct.width / 2, rct.height / 2);
+          ctx.textAlign = "left";
+          document.getElementById("obbChartNote").textContent = "A série diária completa entra com a busca online.";
+        }
+        if (withRef) document.getElementById("obbStamp").textContent = "Referência OpenBB da implantação · 21/12/2026 · busca online indisponível";
+        var b = document.getElementById("obbBanner");
+        b.hidden = false;
+        b.innerHTML = "<b>Busca online indisponível no momento.</b> " + (withRef
+          ? "O que está na tela é a <b>referência real gerada pelo OpenBB</b> na conferência da implantação (21/12/2026), identificada como referência. As notícias não têm referência guardada e ficam indisponíveis até a busca voltar."
+          : "Nenhum número foi exibido para o " + obbEsc(sym) + ": sem resposta da fonte, o painel não inventa cotação, média nem notícia.");
+        document.getElementById("obbNews").innerHTML = "<div class='obb-empty'>Notícias indisponíveis no momento: a busca online não respondeu.</div>";
+      }
+      function obbSizeCanvas(cv){
+        var rct = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        cv.width = Math.max(1, Math.round(rct.width * dpr));
+        cv.height = Math.max(1, Math.round(rct.height * dpr));
+        var ctx = cv.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx:ctx, W:rct.width, H:rct.height };
+      }
+      function obbDrawRefChart(r){
+        var cv = document.getElementById("obbChart"); if (!cv) return;
+        var s = obbSizeCanvas(cv), ctx = s.ctx, W = s.W, H = s.H;
+        var price = r.close != null ? r.close : r.price;
+        var vals = [r.ma50, r.ma200]; if (price != null) vals.push(price);
+        var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), pad = (mx - mn) * 0.35 || mx * 0.02 || 1;
+        mn -= pad; mx += pad;
+        var padL = 10, padR = 118, padT = 16, padB = 16, pw = W - padL - padR, ph = H - padT - padB;
+        function yOf(v){ return padT + (mx - v) / (mx - mn) * ph; }
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(148,163,184,.09)"; ctx.lineWidth = 1;
+        for (var g = 0; g <= 4; g++){ var gy = padT + ph * g / 4; ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + pw, gy); ctx.stroke(); }
+        function line(v, color, dash, label){
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash);
+          ctx.beginPath(); ctx.moveTo(padL, yOf(v)); ctx.lineTo(padL + pw, yOf(v)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.font = "700 11.5px 'JetBrains Mono', monospace"; ctx.fillStyle = color;
+          ctx.fillText(label, padL + pw + 8, yOf(v) - 3);
+          ctx.fillText(fmt(v, 2), padL + pw + 8, yOf(v) + 12);
+        }
+        line(r.ma50, "#ffb02e", [7, 5], "MÉDIA 50D");
+        line(r.ma200, "#b18cff", [7, 5], "MÉDIA 200D");
+        if (price != null){
+          ctx.strokeStyle = "#3ec6ff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(padL, yOf(price)); ctx.lineTo(padL + pw, yOf(price)); ctx.stroke();
+          ctx.fillStyle = "#3ec6ff"; ctx.beginPath(); ctx.arc(padL + pw - 2, yOf(price), 4, 0, 7); ctx.fill();
+          ctx.font = "700 11.5px 'JetBrains Mono', monospace";
+          ctx.fillText(r.close != null ? "FECHAMENTO" : "PREÇO REF.", padL + pw + 8, yOf(price) - 3);
+          ctx.fillText(fmt(price, 2), padL + pw + 8, yOf(price) + 12);
+        }
+        ctx.font = "10.5px 'JetBrains Mono', monospace"; ctx.fillStyle = "#5d6b82";
+        ctx.fillText("REFERÊNCIA OPENBB · 21/12/2026", padL + 2, H - 4);
+      }
+      function obbDrawChart(){
+        var cv = document.getElementById("obbChart"); if (!cv || !obbSeries) return;
+        var s = obbSizeCanvas(cv), ctx = s.ctx, W = s.W, H = s.H;
+        var ts = obbSeries.ts, cl = obbSeries.close, m50 = obbSeries.ma50, m200 = obbSeries.ma200;
+        var n = cl.length; if (!n) return;
+        var start = Math.max(0, n - 252);
+        var mn = Infinity, mx = -Infinity, i, v;
+        for (i = start; i < n; i++){ [cl[i], m50[i], m200[i]].forEach(function(x){ if (x != null){ if (x < mn) mn = x; if (x > mx) mx = x; } }); }
+        var pad = (mx - mn) * 0.07 || 1; mn -= pad; mx += pad;
+        var padL = 8, padR = 64, padT = 12, padB = 20, pw = W - padL - padR, ph = H - padT - padB;
+        var cnt = n - start;
+        function xOf(i2){ return padL + (cnt <= 1 ? pw / 2 : (i2 - start) / (cnt - 1) * pw); }
+        function yOf(v2){ return padT + (mx - v2) / (mx - mn) * ph; }
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(148,163,184,.09)"; ctx.lineWidth = 1; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.fillStyle = "#5d6b82";
+        for (var g = 0; g <= 4; g++){
+          var gv = mn + (mx - mn) * g / 4, gy = yOf(gv);
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + pw, gy); ctx.stroke();
+          ctx.fillText(fmt(gv, 0), padL + pw + 6, gy + 3);
+        }
+        var lastMonth = -1;
+        for (i = start; i < n; i++){
+          var d = new Date(ts[i] * 1000), mth = d.getMonth();
+          if (mth !== lastMonth){ lastMonth = mth; if (i > start){ ctx.fillText(d.toLocaleDateString("pt-BR", { month:"short", timeZone:"America/New_York" }).replace(".", ""), xOf(i) - 8, H - 5); } }
+        }
+        function series(arr, color, width){
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+          var started = false;
+          for (var j = start; j < n; j++){ if (arr[j] == null) continue; var x = xOf(j), y = yOf(arr[j]); if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+          ctx.stroke();
+        }
+        series(m200, "#b18cff", 1.6);
+        series(m50, "#ffb02e", 1.6);
+        series(cl, "#3ec6ff", 2.1);
+        function endLabel(arr, color, txt){
+          for (var j = n - 1; j >= start; j--){ if (arr[j] != null){ ctx.font = "700 10.5px 'JetBrains Mono', monospace"; ctx.fillStyle = color; ctx.fillText(txt, padL + pw + 6, yOf(arr[j]) - 4); ctx.fillText(fmt(arr[j], 0), padL + pw + 6, yOf(arr[j]) + 9); return; } }
+        }
+        endLabel(m50, "#ffb02e", "M50");
+        endLabel(m200, "#b18cff", "M200");
+        if (obbHover >= start && obbHover < n){
+          var hx = xOf(obbHover);
+          ctx.strokeStyle = "rgba(232,238,247,.35)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ph); ctx.stroke();
+          [[cl, "#3ec6ff"], [m50, "#ffb02e"], [m200, "#b18cff"]].forEach(function(pr){
+            if (pr[0][obbHover] != null){ ctx.fillStyle = pr[1]; ctx.beginPath(); ctx.arc(hx, yOf(pr[0][obbHover]), 3.6, 0, 7); ctx.fill(); }
+          });
+        }
+        cv._obbGeom = { start:start, padL:padL, pw:pw, cnt:cnt };
+      }
+      function obbFetchText(url, ms){
+        return new Promise(function(resolve, reject){
+          var ctl = ("AbortController" in window) ? new AbortController() : null;
+          var to = setTimeout(function(){ if (ctl) ctl.abort(); reject(new Error("timeout")); }, ms || 11000);
+          fetch(url, ctl ? { signal: ctl.signal, cache:"no-store" } : { cache:"no-store" })
+            .then(function(r){ clearTimeout(to); if (!r.ok) throw new Error("http " + r.status); return r.text(); })
+            .then(resolve, function(e){ clearTimeout(to); reject(e); });
+        });
+      }
+      function obbProxies(target){
+        var enc = encodeURIComponent(target);
+        return [
+          "https://api.allorigins.win/raw?url=" + enc,
+          "https://corsproxy.io/?url=" + enc,
+          "https://api.codetabs.com/v1/proxy?quest=" + target,
+          target
+        ];
+      }
+      function obbFetchViaProxies(target, ms){
+        var urls = obbProxies(target), chain = Promise.reject(new Error("start"));
+        urls.forEach(function(u){ chain = chain.catch(function(){ return obbFetchText(u, ms); }); });
+        return chain;
+      }
+      function obbApplyChart(sym, data){
+        var res = data && data.chart && data.chart.result && data.chart.result[0];
+        if (!res || !res.timestamp || !res.indicators || !res.indicators.quote || !res.indicators.quote[0] || !res.indicators.quote[0].close) throw new Error("chart vazio");
+        var rawTs = res.timestamp, rawCl = res.indicators.quote[0].close;
+        var ts = [], cl = [];
+        for (var i = 0; i < rawCl.length; i++){ if (rawCl[i] != null && !isNaN(rawCl[i])){ ts.push(rawTs[i]); cl.push(rawCl[i]); } }
+        if (cl.length < 60) throw new Error("serie curta");
+        var meta = res.meta || {};
+        var ma50 = obbSMA(cl, 50), ma200 = obbSMA(cl, 200);
+        obbSeries = { ts:ts, close:cl, ma50:ma50, ma200:ma200 };
+        obbHover = -1;
+        var last = cl[cl.length - 1], prev = cl.length > 1 ? cl[cl.length - 2] : null;
+        var price = (typeof meta.regularMarketPrice === "number") ? meta.regularMarketPrice : last;
+        var chg = (prev != null && prev !== 0) ? (last / prev - 1) * 100 : (typeof meta.regularMarketChangePercent === "number" ? meta.regularMarketChangePercent : null);
+        var m50v = ma50[ma50.length - 1], m200v = ma200[ma200.length - 1];
+        obbLoadedFor = sym;
+        var nm = meta.longName || meta.shortName || "";
+        document.getElementById("obbSymTitle").textContent = sym + (nm ? " · " + nm : "");
+        document.getElementById("obbStamp").textContent = obbStampText((meta.regularMarketTime || ts[ts.length - 1]) * 1000);
+        document.getElementById("obbBanner").hidden = true;
+        var up = chg != null ? chg >= 0 : null;
+        var boxes = [
+          { k:"Preço atual", v: fmt(price, 2), big:true, d: chg != null ? ("<span style='color:" + (up ? "var(--grn)" : "var(--red)") + ";font-family:var(--mono);font-weight:700'>" + (up ? "▲ +" : "▼ -") + fmt(Math.abs(chg), 2).replace(".", ",") + "% no dia</span>") : "Variação do dia indisponível" },
+          { k:"Máxima do dia", v: typeof meta.regularMarketDayHigh === "number" ? fmt(meta.regularMarketDayHigh, 2) : "—", d:"Pregão atual" },
+          { k:"Mínima do dia", v: typeof meta.regularMarketDayLow === "number" ? fmt(meta.regularMarketDayLow, 2) : "—", d:"Pregão atual" },
+          { k:"Volume do dia", v: obbVol(meta.regularMarketVolume), d:"Ações negociadas hoje" },
+          { k:"Fechamento anterior", v: prev != null ? fmt(prev, 2) : "—", d:"Base da variação do dia" }
+        ];
+        document.getElementById("obbQuote").innerHTML = boxes.map(function(b){
+          return "<div class='obb-stat'><div class='k'>" + b.k + "</div><div class='v" + (b.big ? " big" : "") + "'>" + b.v + "</div><div class='d'>" + b.d + "</div></div>";
+        }).join("");
+        document.getElementById("obbRead").innerHTML =
+          "<div class='mavals'><span style='color:var(--amb)'>Média 50d · " + (m50v != null ? fmt(m50v, 2) : "—") + "</span><span style='color:var(--vio)'>Média 200d · " + (m200v != null ? fmt(m200v, 2) : "—") + "</span><span style='color:var(--blu)'>Preço · " + fmt(price, 2) + "</span></div>" +
+          "<div>" + obbReading(price, m50v, m200v) + "</div>";
+        document.getElementById("obbChartNote").textContent = "Gráfico diário dos últimos 12 meses · " + cl.length + " pregões na série. As médias de 50 e 200 dias são calculadas dos fechamentos reais buscados agora.";
+        obbDrawChart();
+      }
+      function obbApplyNews(items){
+        var box = document.getElementById("obbNews");
+        if (!items || !items.length){ box.innerHTML = "<div class='obb-empty'>Nenhuma notícia recente encontrada para este ativo agora.</div>"; return; }
+        box.innerHTML = items.slice(0, 8).map(function(it){
+          var when = "";
+          try { when = it.time.toLocaleString("pt-BR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", timeZone:"America/New_York" }) + " · Nova York"; } catch(e){}
+          var inner = "<div class='obb-nt'>" + obbEsc(it.title) + "</div><div class='obb-nm'>" + obbEsc(it.source || "Yahoo Finance") + (when ? " · " + when : "") + "</div>";
+          return it.link ? ("<a class='obb-nitem' href='" + obbEsc(it.link) + "' target='_blank' rel='noopener noreferrer'>" + inner + "</a>") : ("<div class='obb-nitem'>" + inner + "</div>");
+        }).join("");
+      }
+      function obbFetchNews(sym){
+        var yurl = "https://query2.finance.yahoo.com/v1/finance/search?q=" + encodeURIComponent(sym) + "&quotesCount=0&newsCount=8&enableFuzzyQuery=false";
+        return obbFetchViaProxies(yurl, 11000).then(function(txt){
+          var data = JSON.parse(txt);
+          var arr = (data && data.news) || [];
+          var items = arr.filter(function(x){ return x && x.title; }).map(function(x){
+            return { title:x.title, source:x.publisher || "Yahoo Finance", time:new Date((x.providerPublishTime || 0) * 1000), link:x.link || "" };
+          });
+          if (!items.length) throw new Error("sem noticias yahoo");
+          return items;
+        }).catch(function(){
+          var gurl = "https://news.google.com/rss/search?q=" + encodeURIComponent(sym + " stock") + "&hl=en-US&gl=US&ceid=US:en";
+          return obbFetchText("https://api.allorigins.win/raw?url=" + encodeURIComponent(gurl), 11000).then(function(xml){
+            var doc = new DOMParser().parseFromString(xml, "text/xml");
+            var nodes = doc.querySelectorAll("item"), items = [];
+            for (var i = 0; i < nodes.length && items.length < 8; i++){
+              var t = nodes[i].querySelector("title"), l = nodes[i].querySelector("link"), p = nodes[i].querySelector("pubDate"), so = nodes[i].querySelector("source");
+              if (t && t.textContent) items.push({ title:t.textContent, source: so ? so.textContent : "Google News", time: p ? new Date(p.textContent) : new Date(), link: l ? l.textContent : "" });
+            }
+            if (!items.length) throw new Error("sem noticias google");
+            return items;
+          });
+        });
+      }
+      function obbSetChips(sym){
+        Array.prototype.forEach.call(document.querySelectorAll("[data-obb]"), function(b){
+          b.setAttribute("aria-pressed", b.getAttribute("data-obb") === sym ? "true" : "false");
+        });
+      }
+      function obbFetch(sym, keepNews){
+        sym = String(sym || "").toUpperCase().trim().replace(/[^A-Z0-9.\-^=]/g, "");
+        if (!sym){ document.getElementById("obbBanner").hidden = false; document.getElementById("obbBanner").innerHTML = "<b>Código vazio.</b> Digite o código de um ativo, por exemplo AAPL, MSFT ou NVDA."; return; }
+        if (obbBusy) return;
+        obbBusy = true;
+        obbSym = sym; obbSetChips(sym);
+        document.getElementById("obbInput").value = sym;
+        document.getElementById("obbGo").disabled = true;
+        document.getElementById("obbGo").textContent = "Buscando…";
+        document.getElementById("obbNewsSym").textContent = sym;
+        if (obbLoadedFor !== sym){
+          if (OBB_REF[sym]) obbRenderRef(sym);
+          else {
+            document.getElementById("obbSymTitle").textContent = sym;
+            document.getElementById("obbStamp").textContent = "Buscando dados online…";
+            document.getElementById("obbBanner").hidden = true;
+            document.getElementById("obbNews").innerHTML = "<div class='obb-empty'>Buscando notícias do ativo…</div>";
+          }
+        }
+        var yurl = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?range=2y&interval=1d&includePrePost=false";
+        var chartDone = obbFetchViaProxies(yurl, 12000)
+          .then(function(txt){ obbApplyChart(sym, JSON.parse(txt)); return true; })
+          .catch(function(){ obbRenderUnavailable(sym, !!OBB_REF[sym]); return false; });
+        var newsDone = obbFetchNews(sym).then(obbApplyNews).catch(function(){
+          document.getElementById("obbNews").innerHTML = "<div class='obb-empty'>Notícias indisponíveis no momento: a busca online não respondeu.</div>";
+        });
+        Promise.all([chartDone, newsDone]).then(function(){
+          obbBusy = false;
+          document.getElementById("obbGo").disabled = false;
+          document.getElementById("obbGo").textContent = "Buscar";
+        });
+      }
+      (function obbInit(){
+        var form = document.getElementById("obbForm");
+        if (form) form.addEventListener("submit", function(ev){ ev.preventDefault(); obbFetch(document.getElementById("obbInput").value); });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-obb]"), function(b){
+          b.addEventListener("click", function(){ obbFetch(b.getAttribute("data-obb")); });
+        });
+        var cv = document.getElementById("obbChart"), tip = document.getElementById("obbTip");
+        function hoverAt(clientX){
+          if (!obbSeries || !cv._obbGeom) return;
+          var rct = cv.getBoundingClientRect(), gm = cv._obbGeom;
+          var rel = (clientX - rct.left - gm.padL) / gm.pw;
+          var idx = Math.round(gm.start + rel * (gm.cnt - 1));
+          idx = Math.max(gm.start, Math.min(obbSeries.close.length - 1, idx));
+          obbHover = idx; obbDrawChart();
+          var d = new Date(obbSeries.ts[idx] * 1000);
+          var ds = d.toLocaleDateString("pt-BR", { day:"2-digit", month:"short", year:"numeric", timeZone:"America/New_York" });
+          tip.innerHTML = "<b>" + ds + "</b><p>Fechamento " + fmt(obbSeries.close[idx], 2) +
+            (obbSeries.ma50[idx] != null ? " · M50 " + fmt(obbSeries.ma50[idx], 2) : "") +
+            (obbSeries.ma200[idx] != null ? " · M200 " + fmt(obbSeries.ma200[idx], 2) : "") + "</p>";
+          tip.style.left = Math.min(rct.width - 190, Math.max(4, (clientX - rct.left) + 12)) + "px";
+          tip.style.top = "10px";
+          tip.classList.add("show");
+        }
+        if (cv){
+          cv.addEventListener("mousemove", function(ev){ hoverAt(ev.clientX); });
+          cv.addEventListener("touchstart", function(ev){ if (ev.touches && ev.touches[0]) hoverAt(ev.touches[0].clientX); }, { passive:true });
+          cv.addEventListener("mouseleave", function(){ obbHover = -1; tip.classList.remove("show"); if (obbSeries) obbDrawChart(); });
+        }
+        var obbRto;
+        window.addEventListener("resize", function(){
+          clearTimeout(obbRto);
+          obbRto = setTimeout(function(){
+            if (obbSeries) obbDrawChart();
+            else if (OBB_REF[obbSym]) obbDrawRefChart(OBB_REF[obbSym]);
+          }, 140);
+        });
+        if (OBB_REF[obbSym]) obbRenderRef(obbSym);
+        obbFetch(obbSym);
+        setInterval(function(){ if (!document.hidden) obbFetch(obbSym); }, 60000);
+      })();
+
+      /* ================= INÍCIO ================= */
+      renderSetups();
+      renderCurveTables();
+      renderMacroTable();
+      renderBR94();
+      setAsset("QQQ");
+      renderPaper();
+      setHist("ALL");
+      drawMacro();
+      drawBR94();
+      tickClock();
+      fetchLive();
+      fetchDaily();
+      setInterval(fetchLive, 60000);
+      var rto;
+      window.addEventListener("resize", function(){ clearTimeout(rto); rto = setTimeout(function(){ drawChart(); drawHist(); drawMacro(); drawBR94(); }, 120); });
+    })();
+    </script>
+  </body>
+</html>
